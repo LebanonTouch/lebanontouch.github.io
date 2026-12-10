@@ -1546,7 +1546,7 @@
       );
     };
 
-    // ─── MAIN APPLICATION SHELL ───────────────────────────────────────────────
+// ─── MAIN APPLICATION SHELL (LEFT SIDEBAR ON DESKTOP) ─────────────────────
     function App() {
       const [screen, setScreen] = useState("dashboard");
       const [selectedPlayer, setSelectedPlayer] = useState(null);
@@ -1614,54 +1614,86 @@
       };
 
       return (
-        <div style={{ minHeight: "100vh", background: BRAND.bg, color: BRAND.text, paddingBottom: isDesktop ? 40 : 88 }}>
-          {/* TOP HEADER */}
-          <header style={{
-            position: "sticky", top: 0, zIndex: 50,
-            background: "rgba(11, 15, 20, 0.88)", backdropFilter: "blur(12px)",
-            borderBottom: `1px solid ${BRAND.border}`
-          }}>
-            <div style={{ maxWidth: 1160, margin: "0 auto", padding: "12px 18px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-              <div onClick={() => navigate("dashboard")} style={{ display: "flex", alignItems: "center", gap: 11, cursor: "pointer" }}>
-                <LTLogo size={38} />
-                <div>
-                  <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 19, letterSpacing: "0.08em", color: "#FFFFFF", lineHeight: 1 }}>LEBANON TOUCH</div>
-                  <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.16em", color: BRAND.magentaLight, textTransform: "uppercase" }}>Federation Portal</div>
+        <div style={{ minHeight: "100vh", background: BRAND.bg, color: BRAND.text, display: isDesktop ? "flex" : "block", paddingBottom: isDesktop ? 0 : 88 }}>
+          {/* DESKTOP LEFT SIDEBAR */}
+          {isDesktop && (
+            <aside style={{
+              width: 240, flexShrink: 0, position: "sticky", top: 0, height: "100vh",
+              background: BRAND.surface, borderRight: `1px solid ${BRAND.border}`,
+              display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "20px 14px"
+            }}>
+              <div>
+                <div onClick={() => navigate("dashboard")} style={{ display: "flex", alignItems: "center", gap: 11, padding: "4px 6px 20px", borderBottom: `1px solid ${BRAND.border}`, marginBottom: 14, cursor: "pointer" }}>
+                  <LTLogo size={40} />
+                  <div>
+                    <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 19, letterSpacing: "0.08em", color: "#FFFFFF", lineHeight: 1 }}>LEBANON TOUCH</div>
+                    <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.16em", color: BRAND.magentaLight, textTransform: "uppercase", marginTop: 2 }}>Federation Portal</div>
+                  </div>
                 </div>
-              </div>
 
-              {isDesktop && (
-                <nav style={{ display: "flex", gap: 4 }}>
+                <nav style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                   {navItems.map(n => {
                     const active = !selectedPlayer && screen === n.id;
                     return (
                       <button key={n.id} onClick={() => navigate(n.id)} style={{
-                        display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 13px", borderRadius: 9, border: "none",
+                        display: "flex", alignItems: "center", gap: 10, width: "100%", padding: "10px 12px", borderRadius: 9,
+                        border: "none",
                         background: active ? `${BRAND.magenta}22` : "transparent",
                         color: active ? BRAND.magentaLight : BRAND.muted,
-                        fontSize: 12, fontWeight: 700, cursor: "pointer"
+                        fontSize: 13, fontWeight: 700, cursor: "pointer", textAlign: "left"
                       }}>
-                        <Icon name={n.icon} size={15} /> {n.label}
+                        <Icon name={n.icon} size={16} />
+                        <span>{n.label}</span>
                       </button>
                     );
                   })}
                 </nav>
-              )}
+              </div>
 
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                {syncStatus && <span style={{ fontSize: 11, color: BRAND.leafLight, fontWeight: 600 }}>{syncStatus}</span>}
+              <div style={{ borderTop: `1px solid ${BRAND.border}`, paddingTop: 14, display: "flex", justifyContent: "space-between", alignItems: "center", paddingInline: 4 }}>
+                <span style={{ fontSize: 11, color: syncStatus ? BRAND.leafLight : BRAND.dim, fontWeight: 600 }}>
+                  {syncStatus || "Season 2026"}
+                </span>
                 <button onClick={fetchAllData} title="Refresh Live Data" style={{
-                  background: BRAND.surface, border: `1px solid ${BRAND.borderLight}`, borderRadius: 8,
+                  background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`, borderRadius: 8,
                   padding: "7px 9px", color: BRAND.muted, cursor: "pointer", display: "flex", alignItems: "center"
                 }}>
                   <Icon name="refresh" size={14} />
                 </button>
               </div>
-            </div>
-          </header>
+            </aside>
+          )}
+
+          {/* MOBILE TOP HEADER */}
+          {!isDesktop && (
+            <header style={{
+              position: "sticky", top: 0, zIndex: 50,
+              background: "rgba(11, 15, 20, 0.88)", backdropFilter: "blur(12px)",
+              borderBottom: `1px solid ${BRAND.border}`
+            }}>
+              <div style={{ padding: "12px 18px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+                <div onClick={() => navigate("dashboard")} style={{ display: "flex", alignItems: "center", gap: 11, cursor: "pointer" }}>
+                  <LTLogo size={38} />
+                  <div>
+                    <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 19, letterSpacing: "0.08em", color: "#FFFFFF", lineHeight: 1 }}>LEBANON TOUCH</div>
+                    <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.16em", color: BRAND.magentaLight, textTransform: "uppercase" }}>Federation Portal</div>
+                  </div>
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  {syncStatus && <span style={{ fontSize: 11, color: BRAND.leafLight, fontWeight: 600 }}>{syncStatus}</span>}
+                  <button onClick={fetchAllData} title="Refresh Live Data" style={{
+                    background: BRAND.surface, border: `1px solid ${BRAND.borderLight}`, borderRadius: 8,
+                    padding: "7px 9px", color: BRAND.muted, cursor: "pointer", display: "flex", alignItems: "center"
+                  }}>
+                    <Icon name="refresh" size={14} />
+                  </button>
+                </div>
+              </div>
+            </header>
+          )}
 
           {/* MAIN CONTENT */}
-          <main style={{ maxWidth: 1160, margin: "0 auto", padding: "20px 18px" }}>
+          <main style={{ flex: 1, minWidth: 0, maxWidth: 1160, margin: "0 auto", padding: isDesktop ? "24px 28px" : "20px 18px" }}>
             {loading && data.players.length === 0 ? (
               <div style={{ textAlign: "center", padding: "80px 20px" }}>
                 <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}><LTLogo size={64} /></div>
