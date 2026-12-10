@@ -37,7 +37,7 @@
 
     // ─── CONFIGURATION ────────────────────────────────────────────────────────
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzr7Ze9dM2vXH-412RlL5zDI0jKKW4hpf21_CHSwDGxuU03XNLi5HCiJtIiXfMYGNVD/exec";
-    const CACHE_KEY = "ltf_app_cache_v8";
+    const CACHE_KEY = "ltf_app_cache_v7";
 
     const BRAND = {
       magenta: "#C32F7F", magentaLight: "#E05A9F", magentaDark: "#982061",
@@ -147,7 +147,6 @@
         chevronLeft: <><polyline points="15 18 9 12 15 6"/></>,
         chevronRight: <><polyline points="9 18 15 12 9 6"/></>,
         plus: <><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></>,
-        trash: <><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></>,
         globe: <><circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></>,
         refresh: <><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></>
       };
@@ -731,8 +730,7 @@
                   <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(2, 1fr)" : "1fr", gap: 10 }}>
                     {tMatches.filter(m => m.round === round).map(m => {
                       const isDone = m.status === "done", isLive = m.status === "live";
-                      const homeWin = isDone && m.homeScore !== null && m.awayScore !== null && m.homeScore > m.awayScore;
-                      const awayWin = isDone && m.homeScore !== null && m.awayScore !== null && m.awayScore > m.homeScore;
+                      const homeWin = isDone && m.homeScore > m.awayScore, awayWin = isDone && m.awayScore > m.homeScore;
                       return (
                         <div key={m.id} style={{ background: BRAND.surface, border: `1px solid ${isLive ? BRAND.magenta : BRAND.border}`, borderRadius: 12, overflow: "hidden" }}>
                           <div style={{ background: isLive ? `${BRAND.magenta}25` : BRAND.surfaceAlt, padding: "5px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: `1px solid ${BRAND.border}` }}>
@@ -1145,34 +1143,16 @@
     };
 
     // ─── ADMIN PORTAL ─────────────────────────────────────────────────────────
-    const Admin = ({ players, clubs, tournaments, matches, referees, onRefresh, setSyncStatus }) => {
+    const Admin = ({ players, clubs, matches, referees, onRefresh, setSyncStatus }) => {
       const [adminPin, setAdminPin] = useState(null);
       const [sub, setSub] = useState("home");
       const [requests, setRequests] = useState([]);
       const [accessLogs, setAccessLogs] = useState([]);
       const isDesktop = useIsDesktop();
 
-      // Match Edit & Add states
       const [entryMatch, setEntryMatch] = useState(null);
-      const [editHome, setEditHome] = useState("");
-      const [editAway, setEditAway] = useState("");
-      const [editRound, setEditRound] = useState("");
-      const [editStatus, setEditStatus] = useState("done");
-      const [hs, setHs] = useState("");
-      const [as_, setAs] = useState("");
-
-      const [showAddMatch, setShowAddMatch] = useState(false);
-      const [newMatch, setNewMatch] = useState({
-        tournament: (tournaments[0] && tournaments[0].name) || "Lebanese Touch Championship",
-        round: "Pool Stage",
-        division: "Open Mixed",
-        home: (clubs[0] && clubs[0].name) || "Beirut Tigers TC",
-        away: (clubs[1] && clubs[1].name) || "Jounieh Wolves TC",
-        homeScore: "",
-        awayScore: "",
-        status: "done"
-      });
-
+      const [hs, setHs] = useState(0);
+      const [as_, setAs] = useState(0);
       const [showAddRef, setShowAddRef] = useState(false);
       const [newRef, setNewRef] = useState({ name: "", level: "Regional", phone: "", email: "" });
       const [showAddPlayer, setShowAddPlayer] = useState(false);
@@ -1383,83 +1363,18 @@
       }
 
       if (sub === "matches") {
-        const openEditMatch = (m) => {
-          setEntryMatch(m);
-          setEditHome(m.home || "");
-          setEditAway(m.away || "");
-          setEditRound(m.round || "");
-          setEditStatus(m.status || "done");
-          setHs(m.homeScore === null || m.homeScore === undefined ? "" : String(m.homeScore));
-          setAs(m.awayScore === null || m.awayScore === undefined ? "" : String(m.awayScore));
-        };
-
         const handleSaveScore = async () => {
           if (!entryMatch) return;
           setSyncStatus("Saving...");
-          const res = await postAction({
-            action: "updateMatchScore",
-            pin: adminPin,
-            matchId: entryMatch.id,
-            home: editHome,
-            away: editAway,
-            round: editRound,
-            homeScore: hs === "" ? "" : Number(hs),
-            awayScore: as_ === "" ? "" : Number(as_),
-            status: editStatus
-          });
+          const res = await postAction({ action: "updateMatchScore", pin: adminPin, matchId: entryMatch.id, homeScore: Number(hs), awayScore: Number(as_), status: "done" });
           if (res.ok) { setSyncStatus("Saved"); setEntryMatch(null); await onRefresh(); }
           else { alert(res.error || "Failed to save score"); setSyncStatus(""); }
-        };
-
-        const handleDeleteMatch = async (matchId) => {
-          if (!confirm("Delete this match from both the app and Google Sheet?")) return;
-          setSyncStatus("Deleting...");
-          const res = await postAction({ action: "deleteMatch", pin: adminPin, matchId });
-          if (res.ok) { setSyncStatus("Deleted"); setEntryMatch(null); await onRefresh(); }
-          else { alert(res.error || "Failed to delete match"); setSyncStatus(""); }
-        };
-
-        const handleCreateMatch = async () => {
-          if (!newMatch.home || !newMatch.away) return alert("Select both teams.");
-          if (newMatch.home === newMatch.away) return alert("Home and away teams must be different.");
-          setSyncStatus("Saving...");
-          const hasScores = newMatch.homeScore !== "" && newMatch.awayScore !== "";
-          const res = await postAction({
-            action: "addMatch",
-            pin: adminPin,
-            tournament: newMatch.tournament,
-            round: newMatch.round,
-            division: newMatch.division,
-            home: newMatch.home,
-            away: newMatch.away,
-            homeScore: hasScores ? Number(newMatch.homeScore) : "",
-            awayScore: hasScores ? Number(newMatch.awayScore) : "",
-            status: hasScores ? "done" : newMatch.status
-          });
-          if (res.ok) {
-            setSyncStatus("Saved");
-            setShowAddMatch(false);
-            setNewMatch(m => ({ ...m, homeScore: "", awayScore: "" }));
-            await onRefresh();
-          } else {
-            alert(res.error || "Failed to add match");
-            setSyncStatus("");
-          }
         };
 
         return (
           <div>
             <BackBtn />
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, flexWrap: "wrap", gap: 10 }}>
-              <div>
-                <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF" }}>OFFICIAL MATCH SCORES ({matches.length})</div>
-                <div style={{ fontSize: 11, color: BRAND.muted }}>Two-way synced with your Google Sheet "Matches" tab</div>
-              </div>
-              <button onClick={() => setShowAddMatch(true)} style={{ display: "inline-flex", alignItems: "center", gap: 6, background: BRAND.leafGreen, border: "none", borderRadius: 9, padding: "9px 14px", color: "#FFFFFF", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
-                <Icon name="plus" size={14} /> ADD MATCH &amp; SCORE
-              </button>
-            </div>
-
+            <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", marginBottom: 14 }}>OFFICIAL MATCH SCORES ({matches.length})</div>
             <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(2, 1fr)" : "1fr", gap: 10 }}>
               {matches.map(m => (
                 <Card key={m.id}>
@@ -1471,134 +1386,27 @@
                     <div style={{ fontSize: 14, fontWeight: 700, color: "#FFFFFF" }}>{m.home} vs {m.away}</div>
                     <div className="tabular" style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: BRAND.magentaLight }}>{m.homeScore ?? "-"} : {m.awayScore ?? "-"}</div>
                   </div>
-                  <button onClick={() => openEditMatch(m)}
+                  <button onClick={() => { setEntryMatch(m); setHs(m.homeScore || 0); setAs(m.awayScore || 0); }}
                     style={{ width: "100%", padding: "9px", background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`, borderRadius: 8, color: BRAND.text, fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
-                    AMEND / ENTER RESULT
+                    ENTER / UPDATE RESULT
                   </button>
                 </Card>
               ))}
             </div>
-
-            {/* AMEND EXISTING MATCH MODAL */}
             {entryMatch && (
-              <ModalShell onClose={() => setEntryMatch(null)} maxWidth={440}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-                  <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: "#FFFFFF" }}>AMEND MATCH &amp; SCORE</div>
-                  <button onClick={() => setEntryMatch(null)} style={{ background: "none", border: "none", color: BRAND.muted, cursor: "pointer" }}><Icon name="x" size={18} /></button>
-                </div>
-
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 10 }}>
-                  <div>
-                    <div style={{ fontSize: 11, color: BRAND.muted, marginBottom: 4 }}>Round</div>
-                    <input type="text" value={editRound} onChange={e => setEditRound(e.target.value)}
-                      style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "9px 11px", fontSize: 12, color: BRAND.text }} />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: 11, color: BRAND.muted, marginBottom: 4 }}>Match Status</div>
-                    <select value={editStatus} onChange={e => setEditStatus(e.target.value)}
-                      style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "9px 11px", fontSize: 12, color: BRAND.text }}>
-                      <option value="upcoming">Upcoming</option>
-                      <option value="live">LIVE</option>
-                      <option value="done">FT (Completed)</option>
-                    </select>
-                  </div>
-                </div>
-
+              <ModalShell onClose={() => setEntryMatch(null)} maxWidth={400}>
+                <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: "#FFFFFF", marginBottom: 14 }}>RECORD FINAL SCORE</div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
                   <div>
-                    <div style={{ fontSize: 11, color: BRAND.muted, marginBottom: 4 }}>{editHome}</div>
-                    <input type="number" placeholder="—" value={hs} onChange={e => setHs(e.target.value)}
-                      style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "12px", fontSize: 22, textAlign: "center", color: "#FFFFFF" }} />
+                    <div style={{ fontSize: 11, color: BRAND.muted, marginBottom: 4 }}>{entryMatch.home}</div>
+                    <input type="number" value={hs} onChange={e => setHs(e.target.value)} style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "12px", fontSize: 22, textAlign: "center", color: "#FFFFFF" }} />
                   </div>
                   <div>
-                    <div style={{ fontSize: 11, color: BRAND.muted, marginBottom: 4 }}>{editAway}</div>
-                    <input type="number" placeholder="—" value={as_} onChange={e => setAs(e.target.value)}
-                      style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "12px", fontSize: 22, textAlign: "center", color: "#FFFFFF" }} />
+                    <div style={{ fontSize: 11, color: BRAND.muted, marginBottom: 4 }}>{entryMatch.away}</div>
+                    <input type="number" value={as_} onChange={e => setAs(e.target.value)} style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "12px", fontSize: 22, textAlign: "center", color: "#FFFFFF" }} />
                   </div>
                 </div>
-
-                <div style={{ display: "flex", gap: 8 }}>
-                  <button onClick={() => handleDeleteMatch(entryMatch.id)} title="Delete Match"
-                    style={{ padding: "13px 14px", background: `${BRAND.danger}18`, color: BRAND.danger, border: `1px solid ${BRAND.danger}45`, borderRadius: 10, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <Icon name="trash" size={16} />
-                  </button>
-                  <button onClick={handleSaveScore} style={{ flex: 1, padding: "13px", background: BRAND.magenta, color: "#FFFFFF", border: "none", borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
-                    SAVE &amp; SYNC TO SHEET
-                  </button>
-                </div>
-              </ModalShell>
-            )}
-
-            {/* ADD NEW MATCH MODAL */}
-            {showAddMatch && (
-              <ModalShell onClose={() => setShowAddMatch(false)} maxWidth={440}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-                  <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: "#FFFFFF" }}>ADD NEW MATCH &amp; SCORE</div>
-                  <button onClick={() => setShowAddMatch(false)} style={{ background: "none", border: "none", color: BRAND.muted, cursor: "pointer" }}><Icon name="x" size={18} /></button>
-                </div>
-
-                <div style={{ fontSize: 11, color: BRAND.muted, marginBottom: 4 }}>Tournament</div>
-                {tournaments.length > 0 ? (
-                  <select value={newMatch.tournament} onChange={e => setNewMatch(m => ({ ...m, tournament: e.target.value }))}
-                    style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "10px 12px", fontSize: 13, color: BRAND.text, marginBottom: 10 }}>
-                    {tournaments.map(t => <option key={t.id} value={t.name}>{t.name}</option>)}
-                  </select>
-                ) : (
-                  <input type="text" placeholder="Tournament Name" value={newMatch.tournament} onChange={e => setNewMatch(m => ({ ...m, tournament: e.target.value }))}
-                    style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "10px 12px", fontSize: 13, color: BRAND.text, marginBottom: 10 }} />
-                )}
-
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 10 }}>
-                  <div>
-                    <div style={{ fontSize: 11, color: BRAND.muted, marginBottom: 4 }}>Round</div>
-                    <input type="text" placeholder="e.g. Pool A / Final" value={newMatch.round} onChange={e => setNewMatch(m => ({ ...m, round: e.target.value }))}
-                      style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "10px 12px", fontSize: 13, color: BRAND.text }} />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: 11, color: BRAND.muted, marginBottom: 4 }}>Division</div>
-                    <select value={newMatch.division} onChange={e => setNewMatch(m => ({ ...m, division: e.target.value }))}
-                      style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "10px 12px", fontSize: 13, color: BRAND.text }}>
-                      <option value="Open Mixed">Open Mixed</option>
-                      <option value="Open Men">Open Men</option>
-                      <option value="Open Women">Open Women</option>
-                      <option value="Youth / U18">Youth / U18</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 10 }}>
-                  <div>
-                    <div style={{ fontSize: 11, color: BRAND.muted, marginBottom: 4 }}>Home Club</div>
-                    <select value={newMatch.home} onChange={e => setNewMatch(m => ({ ...m, home: e.target.value }))}
-                      style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "10px 12px", fontSize: 13, color: BRAND.text }}>
-                      {clubs.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <div style={{ fontSize: 11, color: BRAND.muted, marginBottom: 4 }}>Away Club</div>
-                    <select value={newMatch.away} onChange={e => setNewMatch(m => ({ ...m, away: e.target.value }))}
-                      style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "10px 12px", fontSize: 13, color: BRAND.text }}>
-                      {clubs.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
-                    </select>
-                  </div>
-                </div>
-
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
-                  <div>
-                    <div style={{ fontSize: 11, color: BRAND.muted, marginBottom: 4 }}>Home Score (blank if upcoming)</div>
-                    <input type="number" placeholder="—" value={newMatch.homeScore} onChange={e => setNewMatch(m => ({ ...m, homeScore: e.target.value }))}
-                      style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "11px", fontSize: 18, textAlign: "center", color: "#FFFFFF" }} />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: 11, color: BRAND.muted, marginBottom: 4 }}>Away Score (blank if upcoming)</div>
-                    <input type="number" placeholder="—" value={newMatch.awayScore} onChange={e => setNewMatch(m => ({ ...m, awayScore: e.target.value }))}
-                      style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "11px", fontSize: 18, textAlign: "center", color: "#FFFFFF" }} />
-                  </div>
-                </div>
-
-                <button onClick={handleCreateMatch} style={{ width: "100%", padding: "13px", background: BRAND.leafGreen, color: "#FFFFFF", border: "none", borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
-                  ADD MATCH &amp; SYNC TO SHEET
-                </button>
+                <button onClick={handleSaveScore} style={{ width: "100%", padding: "13px", background: BRAND.magenta, color: "#FFFFFF", border: "none", borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>PUBLISH OFFICIAL RESULT</button>
               </ModalShell>
             )}
           </div>
@@ -1720,7 +1528,7 @@
             {[
               { id: "players", title: "Athlete Registry", desc: `${players.length} registered athletes · Add or view`, icon: "users", color: BRAND.leafLight },
               { id: "media", title: "Clubs & Media", desc: `${clubs.length} clubs · Upload crests & headshots`, icon: "camera", color: BRAND.magentaLight },
-              { id: "matches", title: "Match Results", desc: `${matches.length} fixtures · Add or amend scores`, icon: "trophy", color: BRAND.goldLight },
+              { id: "matches", title: "Match Results", desc: `${matches.length} fixtures · Publish official scores`, icon: "trophy", color: BRAND.goldLight },
               { id: "requests", title: "Change Requests", desc: `${pendingRequests.length} pending athlete edits`, icon: "clipboard", color: pendingRequests.length ? BRAND.goldLight : BRAND.muted },
               { id: "refs", title: "Match Officials", desc: `${referees.length} certified touch referees`, icon: "whistle", color: BRAND.info },
               { id: "logs", title: "GDPR Audit Log", desc: `${accessLogs.length} medical access events`, icon: "shield", color: BRAND.magentaLight }
@@ -1738,7 +1546,7 @@
       );
     };
 
-    // ─── MAIN APPLICATION SHELL (LEFT SIDEBAR ON DESKTOP) ─────────────────────
+    // ─── MAIN APPLICATION SHELL ───────────────────────────────────────────────
     function App() {
       const [screen, setScreen] = useState("dashboard");
       const [selectedPlayer, setSelectedPlayer] = useState(null);
@@ -1790,13 +1598,13 @@
       }, [data.clubs]);
 
       const navItems = [
-        { id: "dashboard", label: "Dashboard", short: "Home", icon: "home" },
-        { id: "players", label: "Players & Rankings", short: "Players", icon: "users" },
-        { id: "clubs", label: "Affiliated Clubs", short: "Clubs", icon: "clubs" },
-        { id: "tournaments", label: "Tournaments", short: "Events", icon: "trophy" },
-        { id: "highlights", label: "Top Moments", short: "Moments", icon: "flame" },
-        { id: "membership", label: "Membership", short: "Join", icon: "card" },
-        { id: "admin", label: "Federation Admin", short: "Admin", icon: "settings" }
+        { id: "dashboard", label: "Home", icon: "home" },
+        { id: "players", label: "Players", icon: "users" },
+        { id: "clubs", label: "Clubs", icon: "clubs" },
+        { id: "tournaments", label: "Events", icon: "trophy" },
+        { id: "highlights", label: "Moments", icon: "flame" },
+        { id: "membership", label: "Join", icon: "card" },
+        { id: "admin", label: "Admin", icon: "settings" }
       ];
 
       const navigate = (id) => {
@@ -1806,86 +1614,54 @@
       };
 
       return (
-        <div style={{ minHeight: "100vh", background: BRAND.bg, color: BRAND.text, display: isDesktop ? "flex" : "block", paddingBottom: isDesktop ? 0 : 88 }}>
-          {/* DESKTOP FIXED LEFT SIDEBAR */}
-          {isDesktop && (
-            <aside style={{
-              width: 256, flexShrink: 0, position: "sticky", top: 0, height: "100vh",
-              background: BRAND.surface, borderRight: `1px solid ${BRAND.border}`,
-              display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "22px 14px"
-            }}>
-              <div>
-                <div onClick={() => navigate("dashboard")} style={{ display: "flex", alignItems: "center", gap: 12, padding: "4px 8px 22px", borderBottom: `1px solid ${BRAND.border}`, marginBottom: 16, cursor: "pointer" }}>
-                  <LTLogo size={42} />
-                  <div>
-                    <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, letterSpacing: "0.08em", color: "#FFFFFF", lineHeight: 1 }}>LEBANON TOUCH</div>
-                    <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.16em", color: BRAND.magentaLight, textTransform: "uppercase", marginTop: 2 }}>Federation Portal</div>
-                  </div>
+        <div style={{ minHeight: "100vh", background: BRAND.bg, color: BRAND.text, paddingBottom: isDesktop ? 40 : 88 }}>
+          {/* TOP HEADER */}
+          <header style={{
+            position: "sticky", top: 0, zIndex: 50,
+            background: "rgba(11, 15, 20, 0.88)", backdropFilter: "blur(12px)",
+            borderBottom: `1px solid ${BRAND.border}`
+          }}>
+            <div style={{ maxWidth: 1160, margin: "0 auto", padding: "12px 18px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+              <div onClick={() => navigate("dashboard")} style={{ display: "flex", alignItems: "center", gap: 11, cursor: "pointer" }}>
+                <LTLogo size={38} />
+                <div>
+                  <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 19, letterSpacing: "0.08em", color: "#FFFFFF", lineHeight: 1 }}>LEBANON TOUCH</div>
+                  <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.16em", color: BRAND.magentaLight, textTransform: "uppercase" }}>Federation Portal</div>
                 </div>
+              </div>
 
-                <nav style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              {isDesktop && (
+                <nav style={{ display: "flex", gap: 4 }}>
                   {navItems.map(n => {
                     const active = !selectedPlayer && screen === n.id;
                     return (
                       <button key={n.id} onClick={() => navigate(n.id)} style={{
-                        display: "flex", alignItems: "center", gap: 11, width: "100%", padding: "11px 13px", borderRadius: 10,
-                        border: active ? `1px solid ${BRAND.magenta}40` : "1px solid transparent",
-                        background: active ? `${BRAND.magenta}20` : "transparent",
-                        color: active ? "#FFFFFF" : BRAND.muted,
-                        fontSize: 13, fontWeight: active ? 700 : 600, cursor: "pointer", textAlign: "left", transition: "all 0.15s"
+                        display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 13px", borderRadius: 9, border: "none",
+                        background: active ? `${BRAND.magenta}22` : "transparent",
+                        color: active ? BRAND.magentaLight : BRAND.muted,
+                        fontSize: 12, fontWeight: 700, cursor: "pointer"
                       }}>
-                        <Icon name={n.icon} size={17} color={active ? BRAND.magentaLight : BRAND.dim} />
-                        <span>{n.label}</span>
+                        <Icon name={n.icon} size={15} /> {n.label}
                       </button>
                     );
                   })}
                 </nav>
-              </div>
+              )}
 
-              <div style={{ borderTop: `1px solid ${BRAND.border}`, paddingTop: 14, display: "flex", justifyContent: "space-between", alignItems: "center", paddingInline: 6 }}>
-                <div style={{ fontSize: 11, color: syncStatus ? BRAND.leafLight : BRAND.dim, fontWeight: 600 }}>
-                  {syncStatus || "FIT Season 2026"}
-                </div>
-                <button onClick={fetchAllData} title="Sync Live Data from Sheet" style={{
-                  background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`, borderRadius: 8,
-                  padding: "6px 8px", color: BRAND.muted, cursor: "pointer", display: "flex", alignItems: "center"
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                {syncStatus && <span style={{ fontSize: 11, color: BRAND.leafLight, fontWeight: 600 }}>{syncStatus}</span>}
+                <button onClick={fetchAllData} title="Refresh Live Data" style={{
+                  background: BRAND.surface, border: `1px solid ${BRAND.borderLight}`, borderRadius: 8,
+                  padding: "7px 9px", color: BRAND.muted, cursor: "pointer", display: "flex", alignItems: "center"
                 }}>
                   <Icon name="refresh" size={14} />
                 </button>
               </div>
-            </aside>
-          )}
+            </div>
+          </header>
 
-          {/* MOBILE STICKY TOP BAR */}
-          {!isDesktop && (
-            <header style={{
-              position: "sticky", top: 0, zIndex: 50,
-              background: "rgba(11, 15, 20, 0.9)", backdropFilter: "blur(12px)",
-              borderBottom: `1px solid ${BRAND.border}`
-            }}>
-              <div style={{ padding: "11px 16px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <div onClick={() => navigate("dashboard")} style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer" }}>
-                  <LTLogo size={36} />
-                  <div>
-                    <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 18, letterSpacing: "0.08em", color: "#FFFFFF", lineHeight: 1 }}>LEBANON TOUCH</div>
-                    <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.15em", color: BRAND.magentaLight, textTransform: "uppercase" }}>Federation Portal</div>
-                  </div>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  {syncStatus && <span style={{ fontSize: 11, color: BRAND.leafLight, fontWeight: 600 }}>{syncStatus}</span>}
-                  <button onClick={fetchAllData} title="Sync Live Data from Sheet" style={{
-                    background: BRAND.surface, border: `1px solid ${BRAND.borderLight}`, borderRadius: 8,
-                    padding: "7px 9px", color: BRAND.muted, cursor: "pointer", display: "flex", alignItems: "center"
-                  }}>
-                    <Icon name="refresh" size={14} />
-                  </button>
-                </div>
-              </div>
-            </header>
-          )}
-
-          {/* MAIN CONTENT AREA */}
-          <main style={{ flex: 1, minWidth: 0, maxWidth: 1120, margin: "0 auto", padding: isDesktop ? "26px 32px" : "18px 16px" }}>
+          {/* MAIN CONTENT */}
+          <main style={{ maxWidth: 1160, margin: "0 auto", padding: "20px 18px" }}>
             {loading && data.players.length === 0 ? (
               <div style={{ textAlign: "center", padding: "80px 20px" }}>
                 <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}><LTLogo size={64} /></div>
@@ -1906,7 +1682,7 @@
                 {screen === "tournaments" && <Tournaments tournaments={data.tournaments || []} matches={data.matches || []} clubs={data.clubs || []} />}
                 {screen === "highlights" && <Highlights highlights={data.highlights || []} />}
                 {screen === "membership" && <Membership memberships={data.memberships || []} clubNames={clubNames} setSyncStatus={setSyncStatus} />}
-                {screen === "admin" && <Admin players={data.players || []} clubs={data.clubs || []} tournaments={data.tournaments || []} matches={data.matches || []} referees={data.referees || []} onRefresh={fetchAllData} setSyncStatus={setSyncStatus} />}
+                {screen === "admin" && <Admin players={data.players || []} clubs={data.clubs || []} matches={data.matches || []} referees={data.referees || []} onRefresh={fetchAllData} setSyncStatus={setSyncStatus} />}
               </>
             )}
           </main>
@@ -1927,7 +1703,7 @@
                     color: active ? BRAND.magentaLight : BRAND.dim, fontSize: 10, fontWeight: 700, cursor: "pointer", padding: "2px 0"
                   }}>
                     <Icon name={n.icon} size={18} />
-                    <span>{n.short}</span>
+                    <span>{n.label}</span>
                   </button>
                 );
               })}
