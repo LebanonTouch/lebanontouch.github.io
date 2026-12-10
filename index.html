@@ -40,7 +40,7 @@
 
     // ─── CONFIGURATION ────────────────────────────────────────────────────────
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzr7Ze9dM2vXH-412RlL5zDI0jKKW4hpf21_CHSwDGxuU03XNLi5HCiJtIiXfMYGNVD/exec";
-    const CACHE_KEY = "ltf_app_cache_v5";
+    const CACHE_KEY = "ltf_app_cache_v6";
 
     const BRAND = {
       magenta:      "#C32F7F",
@@ -81,8 +81,8 @@
       return isDesktop;
     }
 
-    // ─── CLIENT-SIDE IMAGE COMPRESSOR (320x320 SQUARE JPEG) ───────────────────
-    function compressImageFile(file, maxSize = 360, quality = 0.82) {
+    // ─── CLIENT-SIDE IMAGE COMPRESSOR (360x360 SQUARE JPEG) ───────────────────
+    function compressImageFile(file, maxSize = 360, quality = 0.85) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -95,7 +95,7 @@
             canvas.width = maxSize;
             canvas.height = maxSize;
             const ctx = canvas.getContext("2d");
-            ctx.fillStyle = "#FFFFFF";
+            ctx.fillStyle = BRAND.surfaceAlt;
             ctx.fillRect(0, 0, maxSize, maxSize);
             ctx.drawImage(img, sx, sy, side, side, 0, 0, maxSize, maxSize);
             resolve(canvas.toDataURL("image/jpeg", quality));
@@ -146,15 +146,17 @@
       );
     };
 
-    const LTLogo = ({ size = 44, pad = 3 }) => (
+    // ─── FEDERATION LOGO (FULL-BLEED EDGE-TO-EDGE FRAME) ──────────────────────
+    const LTLogo = ({ size = 50 }) => (
       <div style={{
-        width: size, height: size, borderRadius: Math.round(size * 0.22),
-        background: "#FFFFFF", padding: pad,
+        width: size, height: size, borderRadius: Math.round(size * 0.24),
+        background: BRAND.surfaceAlt,
+        border: `1px solid ${BRAND.borderLight}`,
         display: "flex", alignItems: "center", justifyContent: "center",
         overflow: "hidden", flexShrink: 0,
         boxShadow: "0 2px 10px rgba(0,0,0,0.35)"
       }}>
-        <img src="./logo.jpg" alt="Lebanon Touch Federation" style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
+        <img src="./logo.jpg" alt="Lebanon Touch Federation" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
       </div>
     );
 
@@ -189,8 +191,8 @@
       );
     };
 
-    // ─── CLUB CREST (UPLOADED LOGO WITH INITIALS/SHIELD FALLBACK) ─────────────
-    const ClubCrest = ({ name, logoUrl, size = 42 }) => {
+    // ─── CLUB CREST (FULL-BLEED EDGE-TO-EDGE FRAME) ──────────────────────────
+    const ClubCrest = ({ name, logoUrl, size = 56 }) => {
       const [imgErr, setImgErr] = useState(false);
       useEffect(() => { setImgErr(false); }, [logoUrl]);
 
@@ -207,11 +209,12 @@
         return (
           <div style={{
             width: size, height: size, borderRadius: Math.round(size * 0.24),
-            background: "#FFFFFF", padding: 3, overflow: "hidden",
+            background: BRAND.surfaceAlt,
+            overflow: "hidden",
             display: "flex", alignItems: "center", justifyContent: "center",
             border: `1px solid ${BRAND.borderLight}`, flexShrink: 0
           }}>
-            <img src={logoUrl} alt={name} onError={() => setImgErr(true)} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
+            <img src={logoUrl} alt={name} onError={() => setImgErr(true)} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
           </div>
         );
       }
@@ -222,7 +225,7 @@
           background: `linear-gradient(135deg, ${BRAND.magenta}22, ${BRAND.leafGreen}22)`,
           border: `1px solid ${BRAND.borderLight}`,
           display: "flex", alignItems: "center", justifyContent: "center",
-          fontFamily: "'Bebas Neue', sans-serif", fontSize: size * 0.38,
+          fontFamily: "'Bebas Neue', sans-serif", fontSize: size * 0.4,
           color: "#FFFFFF", letterSpacing: "0.05em", flexShrink: 0
         }}>{abbr || "TC"}</div>
       );
@@ -526,7 +529,7 @@
         setPhotoMsg("");
         setSyncStatus("Uploading...");
         try {
-          const base64 = await compressImageFile(file, 360, 0.82);
+          const base64 = await compressImageFile(file, 360, 0.85);
           const res = await postAction({
             action: "uploadPlayerPhoto",
             playerId: player.id,
@@ -579,7 +582,7 @@
         <ModalShell onClose={onClose} maxWidth={460}>
           {!verifiedPin && (
             <div style={{ textAlign: "center" }}>
-              <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}><LTLogo size={52} /></div>
+              <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}><LTLogo size={56} /></div>
               <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: "#FFFFFF", letterSpacing: "0.06em", marginBottom: 4 }}>EDIT ATHLETE PROFILE</div>
               <PinPad onVerify={verifyPlayerPin} accentColor={BRAND.magenta} subtitle={`Enter ${player.name}'s PIN or Admin PIN`} />
             </div>
@@ -588,7 +591,7 @@
             <div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16 }}>
                 <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-                  <Avatar initials={player.photo} photoUrl={currentPhotoUrl} size={52} color={player.gender === "F" ? BRAND.magenta : BRAND.leafGreen} />
+                  <Avatar initials={player.photo} photoUrl={currentPhotoUrl} size={56} color={player.gender === "F" ? BRAND.magenta : BRAND.leafGreen} />
                   <div>
                     <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 18, color: "#FFFFFF", letterSpacing: "0.05em" }}>{player.name}</div>
                     <div style={{ fontSize: 11, color: BRAND.muted }}>{player.memberId} · {player.club}</div>
@@ -746,9 +749,9 @@
             <Card style={{ background: `linear-gradient(160deg, ${BRAND.surfaceAlt} 0%, ${BRAND.surface} 100%)`, borderColor: `${accent}45` }}>
               <div style={{ display: "flex", gap: 14, alignItems: "center", marginBottom: 16 }}>
                 <div style={{ position: "relative" }}>
-                  <Avatar initials={p.photo} photoUrl={p.photoUrl} size={68} color={accent} />
+                  <Avatar initials={p.photo} photoUrl={p.photoUrl} size={74} color={accent} />
                   <div style={{ position: "absolute", bottom: -4, right: -4 }}>
-                    <ClubCrest name={p.club} logoUrl={clubObj && clubObj.logoUrl} size={26} />
+                    <ClubCrest name={p.club} logoUrl={clubObj && clubObj.logoUrl} size={32} />
                   </div>
                 </div>
                 <div style={{ flex: 1 }}>
@@ -848,7 +851,7 @@
       return (
         <div>
           <Card style={{ display: "flex", gap: 14, alignItems: "center", marginBottom: 18, borderColor: `${BRAND.leafGreen}40` }}>
-            <LTLogo size={52} pad={4} />
+            <LTLogo size={56} />
             <div>
               <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", letterSpacing: "0.06em" }}>AFFILIATED TOUCH CLUBS</div>
               <div style={{ fontSize: 12, color: BRAND.muted }}>{clubs.length} registered clubs across Lebanon · Season 2026</div>
@@ -862,10 +865,10 @@
               const totalTries = roster.reduce((acc, p) => acc + Number(p.tries || 0), 0);
               return (
                 <Card key={c.id || c.name} hover onClick={() => onSelectClubPlayers(c.name)}>
-                  <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 14 }}>
-                    <ClubCrest name={c.name} logoUrl={c.logoUrl} size={52} />
+                  <div style={{ display: "flex", gap: 14, alignItems: "center", marginBottom: 14 }}>
+                    <ClubCrest name={c.name} logoUrl={c.logoUrl} size={66} />
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 15, fontWeight: 700, color: "#FFFFFF" }}>{c.name}</div>
+                      <div style={{ fontSize: 16, fontWeight: 700, color: "#FFFFFF" }}>{c.name}</div>
                       <div style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11, color: BRAND.muted, marginTop: 3 }}>
                         <Icon name="pin" size={12} /> {c.city || "Lebanon"}
                       </div>
@@ -918,7 +921,7 @@
             <Card style={{ marginBottom: 18, borderColor: `${BRAND.magenta}45` }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
                 <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-                  <LTLogo size={42} pad={3} />
+                  <LTLogo size={46} />
                   <div>
                     <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", letterSpacing: "0.05em" }}>{selectedT.name}</div>
                     <div style={{ fontSize: 12, color: BRAND.muted }}>{selectedT.format} · {selectedT.teams} teams · {selectedT.location}</div>
@@ -956,8 +959,8 @@
                           <div style={{ padding: "10px 14px" }}>
                             {[{ name: m.home, score: m.homeScore, win: homeWin }, { name: m.away, score: m.awayScore, win: awayWin }].map((team, ti) => (
                               <div key={ti} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "7px 0", borderBottom: ti === 0 ? `1px solid ${BRAND.border}` : "none" }}>
-                                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                  <ClubCrest name={team.name} logoUrl={clubMap[team.name]} size={24} />
+                                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                                  <ClubCrest name={team.name} logoUrl={clubMap[team.name]} size={30} />
                                   <span style={{ fontSize: 13, fontWeight: team.win ? 700 : 500, color: team.win ? "#FFFFFF" : BRAND.muted }}>{team.name}</span>
                                   {team.win && <span style={{ fontSize: 9, background: `${BRAND.leafLight}20`, color: BRAND.leafLight, border: `1px solid ${BRAND.leafLight}40`, borderRadius: 4, padding: "1px 5px", fontWeight: 700 }}>WIN</span>}
                                 </div>
@@ -996,7 +999,7 @@
                 <Card key={t.id} hover>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
                     <div style={{ display: "flex", gap: 10, alignItems: "center", flex: 1, marginRight: 8 }}>
-                      <LTLogo size={34} pad={3} />
+                      <LTLogo size={38} />
                       <div>
                         <div style={{ fontSize: 15, fontWeight: 700, color: "#FFFFFF" }}>{t.name}</div>
                         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 4, fontSize: 11, color: BRAND.muted }}>
@@ -1137,7 +1140,7 @@
                         <td className="tabular" style={{ padding: "12px 16px", fontFamily: "'Bebas Neue', sans-serif", fontSize: 18, color: p.rank <= 3 ? BRAND.goldLight : BRAND.muted }}>#{p.rank}</td>
                         <td style={{ padding: "12px 16px" }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                            <Avatar initials={p.photo} photoUrl={p.photoUrl} size={38} color={accent} />
+                            <Avatar initials={p.photo} photoUrl={p.photoUrl} size={40} color={accent} />
                             <div>
                               <div style={{ fontSize: 13, fontWeight: 700, color: "#FFFFFF" }}>{p.name}</div>
                               <div style={{ fontSize: 11, color: BRAND.dim }}>{p.memberId} · {p.city}</div>
@@ -1145,8 +1148,8 @@
                           </div>
                         </td>
                         <td style={{ padding: "12px 16px" }}>
-                          <div style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12, color: BRAND.text }}>
-                            <ClubCrest name={p.club} logoUrl={clubMap[p.club]} size={24} />
+                          <div style={{ display: "inline-flex", alignItems: "center", gap: 9, fontSize: 12, color: BRAND.text }}>
+                            <ClubCrest name={p.club} logoUrl={clubMap[p.club]} size={30} />
                             <span>{p.club}</span>
                           </div>
                         </td>
@@ -1167,7 +1170,7 @@
                 <Card key={p.id} onClick={() => setSelectedPlayer(p)}>
                   <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                     <div style={{ position: "relative" }}>
-                      <Avatar initials={p.photo} photoUrl={p.photoUrl} size={48} color={p.status === "injured" ? BRAND.danger : p.status === "suspended" ? BRAND.gold : p.gender === "F" ? BRAND.magenta : BRAND.leafGreen} />
+                      <Avatar initials={p.photo} photoUrl={p.photoUrl} size={50} color={p.status === "injured" ? BRAND.danger : p.status === "suspended" ? BRAND.gold : p.gender === "F" ? BRAND.magenta : BRAND.leafGreen} />
                       <div className="tabular" style={{ position: "absolute", bottom: -2, right: -2, width: 16, height: 16, borderRadius: "50%", background: statusMeta(p.status).color, border: `2px solid ${BRAND.surface}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 8, fontWeight: 800, color: "#0B0F14" }}>{p.rank}</div>
                     </div>
                     <div style={{ flex: 1 }}>
@@ -1203,7 +1206,7 @@
             display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 16
           }}>
             <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
-              <LTLogo size={isDesktop ? 76 : 64} pad={5} />
+              <LTLogo size={isDesktop ? 82 : 68} />
               <div>
                 <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.2em", color: BRAND.magentaLight, textTransform: "uppercase", marginBottom: 4 }}>Official National Governing Body</div>
                 <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: isDesktop ? 34 : 26, letterSpacing: "0.06em", color: "#FFFFFF", lineHeight: 1.0 }}>LEBANON TOUCH FEDERATION</div>
@@ -1241,7 +1244,7 @@
                 <Card key={idx} hover>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
                     <span style={{ fontSize: 11, color: BRAND.magentaLight, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>{t.division}</span>
-                    <LTLogo size={24} pad={2} />
+                    <LTLogo size={28} />
                   </div>
                   <div className="tabular" style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 26, color: "#FFFFFF" }}>{t.rank}</div>
                   <div style={{ fontSize: 11, color: BRAND.muted, marginBottom: 10 }}>{t.players} active squad members</div>
@@ -1283,7 +1286,7 @@
                   <Card key={p.id} onClick={() => setSelectedPlayer(p)}>
                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                       <div className="tabular" style={{ width: 24, fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: idx === 0 ? BRAND.goldLight : BRAND.muted, textAlign: "center" }}>#{p.rank}</div>
-                      <Avatar initials={p.photo} photoUrl={p.photoUrl} size={42} color={p.gender === "F" ? BRAND.magenta : BRAND.leafGreen} />
+                      <Avatar initials={p.photo} photoUrl={p.photoUrl} size={44} color={p.gender === "F" ? BRAND.magenta : BRAND.leafGreen} />
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: 14, fontWeight: 700, color: "#FFFFFF" }}>{p.name}</div>
                         <div style={{ fontSize: 11, color: BRAND.muted, marginTop: 2 }}>{p.position} · {String(p.club || "").replace(" TC", "")}</div>
@@ -1310,7 +1313,7 @@
       return (
         <div>
           <Card style={{ marginBottom: 16, display: "flex", gap: 16, alignItems: "center", borderColor: `${BRAND.magenta}35` }}>
-            <LTLogo size={54} pad={4} />
+            <LTLogo size={58} />
             <div>
               <div style={{ fontSize: 10, color: BRAND.magentaLight, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 3 }}>Federation Archive</div>
               <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, letterSpacing: "0.06em", color: "#FFFFFF" }}>SEASON 2026 TOP MOMENTS</div>
@@ -1383,7 +1386,7 @@
       return (
         <div>
           <Card style={{ display: "flex", gap: 14, alignItems: "center", marginBottom: 18, borderColor: `${BRAND.magenta}35` }}>
-            <LTLogo size={54} pad={4} />
+            <LTLogo size={58} />
             <div>
               <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", letterSpacing: "0.06em" }}>FEDERATION MEMBERSHIP TIERS</div>
               <div style={{ fontSize: 12, color: BRAND.muted }}>Official Season 2026 Licensing &amp; Insurance · GDPR Compliant</div>
@@ -1460,21 +1463,17 @@
       const [accessLogs, setAccessLogs] = useState([]);
       const isDesktop = useIsDesktop();
 
-      // Match Score Modal
       const [entryMatch, setEntryMatch] = useState(null);
       const [hs, setHs] = useState(0);
       const [as_, setAs] = useState(0);
 
-      // Referee Modal
       const [showAddRef, setShowAddRef] = useState(false);
       const [newRef, setNewRef] = useState({ name: "", level: "Regional", phone: "", email: "" });
 
-      // Club Add/Crest Modal
-      const [clubModal, setClubModal] = useState(null); // { id?, name, city, existingLogoUrl }
+      const [clubModal, setClubModal] = useState(null);
       const [clubFile, setClubFile] = useState(null);
       const [savingClub, setSavingClub] = useState(false);
 
-      // Athlete Photo Upload state
       const [uploadingPlayerId, setUploadingPlayerId] = useState(null);
 
       const verifyAdmin = async (enteredPin) => {
@@ -1500,7 +1499,7 @@
       if (!adminPin) {
         return (
           <Card style={{ maxWidth: 420, margin: "20px auto", padding: "30px 24px", textAlign: "center", borderColor: `${BRAND.magenta}45` }}>
-            <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}><LTLogo size={58} pad={4} /></div>
+            <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}><LTLogo size={62} /></div>
             <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", letterSpacing: "0.08em", marginBottom: 4 }}>FEDERATION ADMIN PORTAL</div>
             <div style={{ fontSize: 12, color: BRAND.muted, marginBottom: 18 }}>Restricted to authorized Lebanon Touch officials</div>
             <PinPad onVerify={verifyAdmin} accentColor={BRAND.magenta} subtitle="Enter Federation Admin PIN" />
@@ -1510,7 +1509,6 @@
 
       const pendingRequests = requests.filter(r => r.status === "pending");
 
-      // ─── SUB-VIEW: CLUB CRESTS & ATHLETE PHOTOS ────────────────────────────
       if (sub === "media") {
         const handleSaveClub = async () => {
           if (!clubModal || !clubModal.name) return alert("Enter club name.");
@@ -1518,7 +1516,7 @@
           setSyncStatus("Saving...");
           try {
             let b64 = "";
-            if (clubFile) b64 = await compressImageFile(clubFile, 320, 0.85);
+            if (clubFile) b64 = await compressImageFile(clubFile, 360, 0.85);
             const res = await postAction({
               action: "saveClub",
               pin: adminPin,
@@ -1550,7 +1548,7 @@
           setUploadingPlayerId(playerId);
           setSyncStatus("Uploading...");
           try {
-            const b64 = await compressImageFile(file, 360, 0.82);
+            const b64 = await compressImageFile(file, 360, 0.85);
             const res = await postAction({
               action: "uploadPlayerPhoto",
               pin: adminPin,
@@ -1590,7 +1588,7 @@
                 <Card key={c.id || c.name}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                      <ClubCrest name={c.name} logoUrl={c.logoUrl} size={46} />
+                      <ClubCrest name={c.name} logoUrl={c.logoUrl} size={56} />
                       <div>
                         <div style={{ fontSize: 14, fontWeight: 700, color: "#FFFFFF" }}>{c.name}</div>
                         <div style={{ fontSize: 11, color: BRAND.muted }}>{c.city || "Lebanon"} · {c.logoUrl ? "Crest Active" : "Default Badge"}</div>
@@ -1614,7 +1612,7 @@
                 <Card key={p.id}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                      <Avatar initials={p.photo} photoUrl={p.photoUrl} size={44} color={p.gender === "F" ? BRAND.magenta : BRAND.leafGreen} />
+                      <Avatar initials={p.photo} photoUrl={p.photoUrl} size={48} color={p.gender === "F" ? BRAND.magenta : BRAND.leafGreen} />
                       <div>
                         <div style={{ fontSize: 14, fontWeight: 700, color: "#FFFFFF" }}>{p.name}</div>
                         <div style={{ fontSize: 11, color: BRAND.muted }}>{p.club} · {p.photoUrl ? "Photo Uploaded" : "Monogram Avatar"}</div>
@@ -1860,7 +1858,7 @@
         <div>
           <Card style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18, borderColor: `${BRAND.magenta}40` }}>
             <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-              <LTLogo size={46} pad={4} />
+              <LTLogo size={50} />
               <div>
                 <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: "#FFFFFF", letterSpacing: "0.06em" }}>FEDERATION CONTROL CENTER</div>
                 <div style={{ fontSize: 11, color: BRAND.leafLight, fontWeight: 600 }}>Authenticated · Live Google Sheets &amp; Drive Connection</div>
@@ -1989,7 +1987,7 @@
         if (loading && data.players.length === 0) {
           return (
             <div style={{ textAlign: "center", padding: "80px 20px", color: BRAND.muted }}>
-              <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}><LTLogo size={56} pad={4} /></div>
+              <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}><LTLogo size={62} /></div>
               <div style={{ fontSize: 13, fontWeight: 600 }}>Loading Lebanon Touch Federation...</div>
             </div>
           );
@@ -2037,7 +2035,7 @@
             }}>
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "4px 8px 22px", borderBottom: `1px solid ${BRAND.border}`, marginBottom: 16 }}>
-                  <LTLogo size={42} pad={3} />
+                  <LTLogo size={46} />
                   <div>
                     <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 18, color: "#FFFFFF", letterSpacing: "0.06em", lineHeight: 1.05 }}>LEBANON TOUCH</div>
                     <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.magentaLight, letterSpacing: "0.14em" }}>FEDERATION</div>
@@ -2119,7 +2117,7 @@
                 <Icon name="chevronLeft" size={18} />
               </button>
             ) : (
-              <LTLogo size={32} pad={2} />
+              <LTLogo size={36} />
             )}
             <div style={{ flex: 1 }}>
               <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 18, color: "#FFFFFF", letterSpacing: "0.06em" }}>
