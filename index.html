@@ -1619,10 +1619,8 @@
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14 }}>
                     <div><div style={{ fontSize: 16, fontWeight: 700, color: "#FFFFFF" }}>{m.type}</div><div style={{ fontSize: 11, color: BRAND.muted, marginTop: 2 }}>Annual LTA License</div></div>
                     <div style={{ textAlign: "right" }}>
-                      <div className="tabular" style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: m.color || BRAND.magentaLight }}>
-  {m.curr === 'USD' ? `$${Number(m.price || 0).toLocaleString()}` : `${Number(m.price || 0).toLocaleString()} ${m.curr}`}
-</div>
-<div style={{ fontSize: 10, color: BRAND.dim }}>{m.curr}/year</div>
+                      <div className="tabular" style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: m.color || BRAND.magentaLight }}>{Number(m.price || 0).toLocaleString()} L.L.</div>
+                      <div style={{ fontSize: 10, color: BRAND.dim }}>{m.curr}/year</div>
                     </div>
                   </div>
                   <div style={{ borderTop: `1px solid ${BRAND.border}`, paddingTop: 12, marginBottom: 16 }}>
@@ -2500,7 +2498,7 @@
               {memberships.map(m => (
                 <Card key={m.id}>
                   <div style={{ fontSize: 14, fontWeight: 700, color: "#FFFFFF" }}>{m.type}</div>
-                  <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: BRAND.magentaLight, margin: "4px 0" }}>{Number(m.price || 0).toLocaleString()} {m.curr} / year </div>
+                  <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: BRAND.magentaLight, margin: "4px 0" }}>{Number(m.price || 0).toLocaleString()} L.L. / {m.curr}</div>
                   <button onClick={() => setTierModal({ ...m, featuresText: (m.features || []).join(" | ") })} style={{ width: "100%", padding: "7px", background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`, borderRadius: 7, color: BRAND.text, fontSize: 11, cursor: "pointer" }}>Edit Tier &amp; Price</button>
                 </Card>
               ))}
@@ -2954,3 +2952,4 @@
   </script>
 </body>
 </html>
+
