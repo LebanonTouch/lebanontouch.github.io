@@ -2500,7 +2500,7 @@
               {memberships.map(m => (
                 <Card key={m.id}>
                   <div style={{ fontSize: 14, fontWeight: 700, color: "#FFFFFF" }}>{m.type}</div>
-                  <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: BRAND.magentaLight, margin: "4px 0" }}>{Number(m.price || 0).toLocaleString()} {m.curr} / {m.curr}</div>
+                  <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: BRAND.magentaLight, margin: "4px 0" }}>{Number(m.price || 0).toLocaleString()} {m.curr} / year </div>
                   <button onClick={() => setTierModal({ ...m, featuresText: (m.features || []).join(" | ") })} style={{ width: "100%", padding: "7px", background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`, borderRadius: 7, color: BRAND.text, fontSize: 11, cursor: "pointer" }}>Edit Tier &amp; Price</button>
                 </Card>
               ))}
