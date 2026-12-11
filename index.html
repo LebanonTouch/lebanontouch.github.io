@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Lebanon Touch Federation — Official Portal</title>
-  <link rel="icon" type="image/jpeg" href="./logo.jpg" />
-  <link rel="apple-touch-icon" href="./logo.jpg" />
+  <title>Lebanon Touch Association — LTA Portal</title>
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <link rel="apple-touch-icon" href="./logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -31,13 +31,12 @@
 </head>
 <body>
   <div id="root"></div>
-
   <script type="text/babel">
     const { useState, useEffect, useMemo } = React;
 
     // ─── CONFIGURATION ────────────────────────────────────────────────────────
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzr7Ze9dM2vXH-412RlL5zDI0jKKW4hpf21_CHSwDGxuU03XNLi5HCiJtIiXfMYGNVD/exec";
-    const CACHE_KEY = "ltf_app_cache_v7";
+    const CACHE_KEY = "lta_app_cache_v1";
 
     const BRAND = {
       magenta: "#C32F7F", magentaLight: "#E05A9F", magentaDark: "#982061",
@@ -52,7 +51,13 @@
       "Beirut Tigers TC", "Jounieh Wolves TC", "Tripoli Eagles TC", "Sidon Falcons TC",
       "Zahle Phoenix TC", "Byblos Sharks TC", "Baalbek Lions TC", "Tyre Manta TC"
     ];
+
     const TOUCH_POSITIONS = ["Middle", "Link", "Wing", "Rover", "Centre"];
+    const DIVISIONS = [
+      "Men Open", "Women Open", "Mixed Open",
+      "Men 18", "Women 18", "Mixed 18",
+      "Men 15", "Women 15", "Mixed 15"
+    ];
 
     // ─── HOOKS & HELPERS ──────────────────────────────────────────────────────
     function useIsDesktop(breakpoint = 900) {
@@ -64,6 +69,14 @@
         return () => mq.removeEventListener("change", onChange);
       }, [breakpoint]);
       return isDesktop;
+    }
+
+    function calculateAge(dobStr) {
+      if (!dobStr) return null;
+      const d = new Date(dobStr);
+      if (isNaN(d.getTime())) return null;
+      const diff = Date.now() - d.getTime();
+      return Math.floor(diff / (365.25 * 24 * 60 * 60 * 1000));
     }
 
     function compressImageFile(file, maxSize = 360, quality = 0.85) {
@@ -157,14 +170,19 @@
       );
     };
 
+    // Transparent PNG LTA Logo (no white background box)
     const LTLogo = ({ size = 50 }) => (
       <div style={{
-        width: size, height: size, borderRadius: Math.round(size * 0.24),
-        background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`,
+        width: size, height: size,
         display: "flex", alignItems: "center", justifyContent: "center",
-        overflow: "hidden", flexShrink: 0, boxShadow: "0 2px 10px rgba(0,0,0,0.35)"
+        flexShrink: 0, background: "transparent"
       }}>
-        <img src="./logo.jpg" alt="Lebanon Touch Federation" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+        <img
+          src="./logo.png"
+          onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "./logo.jpg"; }}
+          alt="Lebanon Touch Association"
+          style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", background: "transparent" }}
+        />
       </div>
     );
 
@@ -280,51 +298,82 @@
       );
     };
 
-    const PinPad = ({ onVerify, accentColor = BRAND.magenta, subtitle = "Enter 4-digit PIN" }) => {
+    const ConsentBox = ({ checked, onChange, children }) => (
+      <label style={{
+        display: "flex", alignItems: "flex-start", gap: 10, padding: "10px 12px",
+        background: BRAND.bg, border: `1px solid ${checked ? BRAND.leafGreen + "70" : BRAND.borderLight}`,
+        borderRadius: 9, cursor: "pointer", marginBottom: 10, textAlign: "left"
+      }}>
+        <input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)}
+          style={{ marginTop: 2, accentColor: BRAND.magenta, width: 15, height: 15, flexShrink: 0 }} />
+        <span style={{ fontSize: 11, color: BRAND.text, lineHeight: 1.45 }}>{children}</span>
+      </label>
+    );
+
+    // Supports 4-to-8 digit personal PIN + lockout feedback
+    const PinPad = ({ onVerify, accentColor = BRAND.magenta, subtitle = "Enter your personal PIN (4–8 digits)" }) => {
       const [pin, setPin] = useState("");
       const [err, setErr] = useState("");
       const [checking, setChecking] = useState(false);
 
-      const handleDigit = async (d) => {
+      const submitPin = async (valueToCheck) => {
+        if (checking || valueToCheck.length < 4) return;
+        setChecking(true); setErr("");
+        try {
+          const res = await onVerify(valueToCheck);
+          if (res !== true) {
+            setErr(typeof res === "string" ? res : "Incorrect PIN");
+            setPin("");
+          }
+        } catch {
+          setErr("Connection error — please try again");
+          setPin("");
+        } finally {
+          setChecking(false);
+        }
+      };
+
+      const handleDigit = (d) => {
         if (checking) return;
         if (d === "DEL") { setPin(p => p.slice(0, -1)); setErr(""); return; }
-        if (d === "" || pin.length >= 4) return;
+        if (d === "" || pin.length >= 8) return;
         const next = pin + d;
         setPin(next);
-        if (next.length === 4) {
-          setChecking(true); setErr("");
-          try {
-            const ok = await onVerify(next);
-            if (!ok) { setErr("Incorrect PIN"); setPin(""); }
-          } catch {
-            setErr("Connection error — please try again"); setPin("");
-          } finally { setChecking(false); }
+        if (next.length === 4 && next === "1234") {
+          submitPin(next);
         }
       };
 
       return (
         <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: 12, color: BRAND.muted, marginBottom: 16 }}>{checking ? "Verifying credentials..." : subtitle}</div>
-          <div style={{ display: "flex", justifyContent: "center", gap: 12, marginBottom: 20 }}>
-            {[0, 1, 2, 3].map(i => (
+          <div style={{ fontSize: 12, color: BRAND.muted, marginBottom: 14 }}>{checking ? "Verifying credentials..." : subtitle}</div>
+          <div style={{ display: "flex", justifyContent: "center", gap: 8, marginBottom: 16, minHeight: 16 }}>
+            {Array.from({ length: Math.max(4, pin.length) }).map((_, i) => (
               <div key={i} style={{
-                width: 13, height: 13, borderRadius: "50%",
+                width: 12, height: 12, borderRadius: "50%",
                 background: i < pin.length ? accentColor : "transparent",
                 border: `2px solid ${i < pin.length ? accentColor : BRAND.borderLight}`, transition: "all 0.15s"
               }} />
             ))}
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, maxWidth: 248, margin: "0 auto" }}>
-            {["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "DEL"].map((d, i) => (
-              <button key={i} onClick={() => handleDigit(d)} disabled={checking || d === ""} style={{
-                height: 48, borderRadius: 10, border: `1px solid ${d === "" ? "transparent" : BRAND.border}`,
-                background: d === "" ? "transparent" : BRAND.surfaceAlt, color: d === "DEL" ? BRAND.muted : BRAND.text,
-                fontSize: d === "DEL" ? 12 : 18, fontWeight: 700, cursor: d === "" ? "default" : "pointer", opacity: checking ? 0.6 : 1
-              }}>{d}</button>
+            {["1", "2", "3", "4", "5", "6", "7", "8", "9", "OK", "0", "DEL"].map((d, i) => (
+              <button key={i} onClick={() => d === "OK" ? submitPin(pin) : handleDigit(d)}
+                disabled={checking || (d === "OK" && pin.length < 4)}
+                style={{
+                  height: 46, borderRadius: 10,
+                  border: `1px solid ${d === "OK" ? accentColor + "70" : BRAND.border}`,
+                  background: d === "OK" ? `${accentColor}25` : BRAND.surfaceAlt,
+                  color: d === "OK" ? "#FFFFFF" : d === "DEL" ? BRAND.muted : BRAND.text,
+                  fontSize: d === "DEL" || d === "OK" ? 12 : 18, fontWeight: 700,
+                  cursor: checking || (d === "OK" && pin.length < 4) ? "not-allowed" : "pointer",
+                  opacity: (d === "OK" && pin.length < 4) ? 0.45 : 1
+                }}>{d}</button>
             ))}
           </div>
+          <div style={{ fontSize: 10, color: BRAND.dim, marginTop: 10 }}>Press OK after entering a 5–8 digit PIN</div>
           {err && (
-            <div style={{ marginTop: 12, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: BRAND.danger, fontWeight: 600 }}>
+            <div style={{ marginTop: 10, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: BRAND.danger, fontWeight: 600 }}>
               <Icon name="alert" size={14} /> {err}
             </div>
           )}
@@ -333,8 +382,8 @@
     };
 
     // ─── MODALS & HEALTH TAB ──────────────────────────────────────────────────
-    const ChangePinModal = ({ player, onClose, setSyncStatus }) => {
-      const [currentPin, setCurrentPin] = useState("");
+    const ChangePinModal = ({ player, onClose, setSyncStatus, forced = false, initialCurrentPin = "", onPinChanged }) => {
+      const [currentPin, setCurrentPin] = useState(initialCurrentPin);
       const [newPin, setNewPin] = useState("");
       const [confirmPin, setConfirmPin] = useState("");
       const [err, setErr] = useState("");
@@ -343,47 +392,74 @@
 
       const handleSave = async () => {
         setErr("");
-        if (!/^\d{4}$/.test(currentPin)) return setErr("Enter your current 4-digit PIN.");
-        if (!/^\d{4}$/.test(newPin)) return setErr("New PIN must be exactly 4 digits.");
+        if (!/^\d{4,8}$/.test(currentPin)) return setErr("Enter your current PIN (4–8 digits).");
+        if (!/^\d{4,8}$/.test(newPin)) return setErr("New PIN must be 4 to 8 digits.");
+        if (newPin === "1234") return setErr("Default PIN 1234 is not allowed. Choose a unique PIN.");
         if (newPin !== confirmPin) return setErr("New PINs do not match.");
         setSaving(true); setSyncStatus("Saving...");
         try {
           const res = await postAction({ action: "changePlayerPin", playerId: player.id, currentPin, newPin });
-          if (res.ok) { setSyncStatus("Saved"); setDone(true); setTimeout(() => { setSyncStatus(""); onClose(); }, 1500); }
-          else { setErr(res.error || "Could not update PIN."); setSyncStatus(""); }
-        } catch { setErr("Network error — please try again."); setSyncStatus(""); }
-        finally { setSaving(false); }
+          if (res.ok) {
+            setSyncStatus("Saved");
+            setDone(true);
+            setTimeout(() => {
+              setSyncStatus("");
+              if (onPinChanged) onPinChanged(newPin);
+              else onClose();
+            }, 1300);
+          } else {
+            setErr(res.error || "Could not update PIN.");
+            setSyncStatus("");
+          }
+        } catch {
+          setErr("Network error — please try again.");
+          setSyncStatus("");
+        } finally {
+          setSaving(false);
+        }
       };
 
       return (
-        <ModalShell onClose={onClose} maxWidth={400}>
+        <ModalShell onClose={forced ? () => {} : onClose} maxWidth={410}>
           {!done ? (
             <div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: "#FFFFFF", letterSpacing: "0.06em" }}>
-                  <Icon name="key" size={18} color={BRAND.magentaLight} /> CHANGE PERSONAL PIN
+                  <Icon name="key" size={18} color={BRAND.magentaLight} /> {forced ? "FIRST LOGIN: SET PERSONAL PIN" : "CHANGE PERSONAL PIN"}
                 </div>
-                <button onClick={onClose} style={{ background: "none", border: "none", color: BRAND.muted, cursor: "pointer", padding: 4 }}><Icon name="x" size={18} /></button>
+                {!forced && <button onClick={onClose} style={{ background: "none", border: "none", color: BRAND.muted, cursor: "pointer", padding: 4 }}><Icon name="x" size={18} /></button>}
               </div>
-              <div style={{ fontSize: 12, color: BRAND.muted, marginBottom: 16 }}>{player.name} ({player.memberId}) · Default PIN is 1234</div>
-              {[["Current 4-Digit PIN", currentPin, setCurrentPin], ["New 4-Digit PIN", newPin, setNewPin], ["Confirm New 4-Digit PIN", confirmPin, setConfirmPin]].map(([label, val, setter]) => (
+              <div style={{ fontSize: 12, color: forced ? BRAND.goldLight : BRAND.muted, marginBottom: 16 }}>
+                {forced
+                  ? `${player.name}: For your privacy, you must replace the default PIN (1234) with a unique 4–8 digit PIN before accessing private records.`
+                  : `${player.name} (${player.memberId}) · Choose a unique 4–8 digit PIN`}
+              </div>
+              {!forced && (
+                <div style={{ marginBottom: 12 }}>
+                  <div style={{ fontSize: 11, fontWeight: 600, color: BRAND.muted, marginBottom: 5 }}>Current PIN</div>
+                  <input type="password" inputMode="numeric" maxLength={8} placeholder="••••" value={currentPin}
+                    onChange={e => setCurrentPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
+                    style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 10, padding: "11px 14px", fontSize: 18, letterSpacing: "0.3em", color: "#FFFFFF", outline: "none", textAlign: "center" }} />
+                </div>
+              )}
+              {[["New Personal PIN (4–8 digits)", newPin, setNewPin], ["Confirm New Personal PIN", confirmPin, setConfirmPin]].map(([label, val, setter]) => (
                 <div key={label} style={{ marginBottom: 12 }}>
                   <div style={{ fontSize: 11, fontWeight: 600, color: BRAND.muted, marginBottom: 5 }}>{label}</div>
-                  <input type="password" inputMode="numeric" maxLength={4} placeholder="••••" value={val}
-                    onChange={e => setter(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                    style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 10, padding: "11px 14px", fontSize: 18, letterSpacing: "0.35em", color: "#FFFFFF", outline: "none", textAlign: "center" }} />
+                  <input type="password" inputMode="numeric" maxLength={8} placeholder="••••••" value={val}
+                    onChange={e => setter(e.target.value.replace(/\D/g, "").slice(0, 8))}
+                    style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 10, padding: "11px 14px", fontSize: 18, letterSpacing: "0.3em", color: "#FFFFFF", outline: "none", textAlign: "center" }} />
                 </div>
               ))}
               {err && <div style={{ fontSize: 12, color: BRAND.danger, fontWeight: 600, marginBottom: 10, textAlign: "center" }}>{err}</div>}
               <button onClick={handleSave} disabled={saving} style={{ width: "100%", padding: "13px", marginTop: 4, background: BRAND.magenta, color: "#FFFFFF", border: "none", borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: "pointer", letterSpacing: "0.05em" }}>
-                {saving ? "UPDATING PIN..." : "SAVE NEW PIN"}
+                {saving ? "UPDATING PIN..." : "SAVE UNIQUE PIN"}
               </button>
             </div>
           ) : (
             <div style={{ textAlign: "center", padding: "24px 0" }}>
               <div style={{ width: 48, height: 48, borderRadius: "50%", background: `${BRAND.leafLight}20`, color: BRAND.leafLight, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 12px" }}><Icon name="check" size={26} /></div>
-              <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF" }}>PIN UPDATED</div>
-              <div style={{ fontSize: 12, color: BRAND.muted, marginTop: 4 }}>Your new PIN is active for Health &amp; Profile access.</div>
+              <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF" }}>UNIQUE PIN ACTIVE</div>
+              <div style={{ fontSize: 12, color: BRAND.muted, marginTop: 4 }}>Your personal PIN is now protecting your private records.</div>
             </div>
           )}
         </ModalShell>
@@ -392,26 +468,42 @@
 
     const EditProfileModal = ({ player, clubNames, onClose, onPhotoUpdated, setSyncStatus }) => {
       const [verifiedPin, setVerifiedPin] = useState(null);
+      const [forcePinSetup, setForcePinSetup] = useState(false);
+      const [tempDefaultPin, setTempDefaultPin] = useState("");
       const [submitting, setSubmitting] = useState(false);
       const [submitted, setSubmitted] = useState(false);
       const [uploadingPhoto, setUploadingPhoto] = useState(false);
       const [currentPhotoUrl, setCurrentPhotoUrl] = useState(player.photoUrl || "");
+      const [photoConsent, setPhotoConsent] = useState(false);
       const [photoMsg, setPhotoMsg] = useState("");
       const [form, setForm] = useState({ phone: "", email: "", city: player.city || "", club: player.club || clubNames[0], height: player.height || "", weight: player.weight || "", emergency: "" });
 
       const verifyPlayerPin = async (enteredPin) => {
         const res = await postAction({ action: "getHealth", playerId: player.id, pin: enteredPin });
-        if (res.ok) { setVerifiedPin(enteredPin); return true; }
-        return false;
+        if (res.ok) {
+          if (res.mustChangePin) {
+            setTempDefaultPin(enteredPin);
+            setForcePinSetup(true);
+            return true;
+          }
+          setVerifiedPin(enteredPin);
+          return true;
+        }
+        return res.error || "Incorrect PIN";
       };
 
       const handlePhotoPick = async (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
+        if (!photoConsent) {
+          alert("Please tick the Photo Publication Consent checkbox before uploading.");
+          e.target.value = "";
+          return;
+        }
         setUploadingPhoto(true); setPhotoMsg(""); setSyncStatus("Uploading...");
         try {
           const base64 = await compressImageFile(file, 360, 0.85);
-          const res = await postAction({ action: "uploadPlayerPhoto", playerId: player.id, pin: verifiedPin, imageBase64: base64 });
+          const res = await postAction({ action: "uploadPlayerPhoto", playerId: player.id, pin: verifiedPin, photoConsent: true, imageBase64: base64 });
           if (res.ok) {
             setCurrentPhotoUrl(res.photoUrl); setPhotoMsg("Headshot published live!"); setSyncStatus("Saved");
             if (onPhotoUpdated) onPhotoUpdated(player.id, res.photoUrl);
@@ -430,36 +522,60 @@
         finally { setSubmitting(false); }
       };
 
+      if (forcePinSetup) {
+        return (
+          <ChangePinModal
+            player={player}
+            forced={true}
+            initialCurrentPin={tempDefaultPin}
+            setSyncStatus={setSyncStatus}
+            onClose={onClose}
+            onPinChanged={(newPin) => {
+              setForcePinSetup(false);
+              setVerifiedPin(newPin);
+            }}
+          />
+        );
+      }
+
       return (
         <ModalShell onClose={onClose} maxWidth={460}>
           {!verifiedPin && (
             <div style={{ textAlign: "center" }}>
               <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}><LTLogo size={56} /></div>
               <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: "#FFFFFF", letterSpacing: "0.06em", marginBottom: 4 }}>EDIT ATHLETE PROFILE</div>
-              <PinPad onVerify={verifyPlayerPin} accentColor={BRAND.magenta} subtitle={`Enter ${player.name}'s PIN or Admin PIN`} />
+              <PinPad onVerify={verifyPlayerPin} accentColor={BRAND.magenta} subtitle={`Enter ${player.name}'s Personal PIN`} />
             </div>
           )}
           {verifiedPin && !submitted && (
             <div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
                 <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
                   <Avatar initials={player.photo} photoUrl={currentPhotoUrl} size={56} color={player.gender === "F" ? BRAND.magenta : BRAND.leafGreen} />
                   <div>
                     <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 18, color: "#FFFFFF", letterSpacing: "0.05em" }}>{player.name}</div>
                     <div style={{ fontSize: 11, color: BRAND.muted }}>{player.memberId} · {player.club}</div>
-                    <label style={{
-                      display: "inline-flex", alignItems: "center", gap: 5, marginTop: 6, background: `${BRAND.leafGreen}22`,
-                      border: `1px solid ${BRAND.leafGreen}50`, color: BRAND.leafLight, fontSize: 11, fontWeight: 700,
-                      padding: "4px 10px", borderRadius: 7, cursor: uploadingPhoto ? "wait" : "pointer"
-                    }}>
-                      <Icon name="camera" size={13} /> {uploadingPhoto ? "Uploading Photo..." : "Upload Photo (Instant)"}
-                      <input type="file" accept="image/*" onChange={handlePhotoPick} disabled={uploadingPhoto} style={{ display: "none" }} />
-                    </label>
-                    {photoMsg && <div style={{ fontSize: 11, color: BRAND.leafLight, fontWeight: 600, marginTop: 4 }}>{photoMsg}</div>}
                   </div>
                 </div>
                 <button onClick={onClose} style={{ background: "none", border: "none", color: BRAND.muted, cursor: "pointer" }}><Icon name="x" size={18} /></button>
               </div>
+
+              <ConsentBox checked={photoConsent} onChange={setPhotoConsent}>
+                I consent to Lebanon Touch Association publishing my uploaded headshot on my public athlete profile in accordance with the LTA Privacy Policy.
+              </ConsentBox>
+
+              <label style={{
+                display: "flex", alignItems: "center", justifyContent: "center", gap: 6, marginBottom: 14,
+                background: photoConsent ? `${BRAND.leafGreen}22` : BRAND.surfaceAlt,
+                border: `1px solid ${photoConsent ? BRAND.leafGreen + "50" : BRAND.borderLight}`,
+                color: photoConsent ? BRAND.leafLight : BRAND.dim, fontSize: 11, fontWeight: 700,
+                padding: "9px 12px", borderRadius: 8, cursor: photoConsent ? (uploadingPhoto ? "wait" : "pointer") : "not-allowed"
+              }}>
+                <Icon name="camera" size={14} /> {uploadingPhoto ? "Uploading Photo..." : "Upload Athlete Photo (Instant)"}
+                <input type="file" accept="image/*" onChange={handlePhotoPick} disabled={!photoConsent || uploadingPhoto} style={{ display: "none" }} />
+              </label>
+              {photoMsg && <div style={{ fontSize: 11, color: BRAND.leafLight, fontWeight: 600, marginBottom: 10, textAlign: "center" }}>{photoMsg}</div>}
+
               <div style={{ fontSize: 10, color: BRAND.goldLight, fontWeight: 700, letterSpacing: "0.06em", marginBottom: 10 }}>PROFILE DETAIL EDITS (SENT TO ADMIN FOR APPROVAL)</div>
               {[["New Phone Number (Private)", "phone", "tel", "+961 70 ..."], ["New Email Address (Private)", "email", "email", "name@example.com"], ["City", "city", "text", player.city], ["Height (e.g. 180cm)", "height", "text", player.height], ["Weight (e.g. 75kg)", "weight", "text", player.weight], ["Emergency Contact (Private)", "emergency", "text", "Name — +961 ..."]].map(([label, key, type, ph]) => (
                 <div key={key} style={{ marginBottom: 10 }}>
@@ -484,32 +600,65 @@
             <div style={{ textAlign: "center", padding: "28px 0" }}>
               <div style={{ width: 48, height: 48, borderRadius: "50%", background: `${BRAND.leafLight}20`, color: BRAND.leafLight, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 12px" }}><Icon name="check" size={26} /></div>
               <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", letterSpacing: "0.05em", marginBottom: 6 }}>REQUEST SUBMITTED</div>
-              <div style={{ fontSize: 12, color: BRAND.muted }}>Sent to LTF Federation Admin for review.</div>
+              <div style={{ fontSize: 12, color: BRAND.muted }}>Sent to LTA Admin for review.</div>
             </div>
           )}
         </ModalShell>
       );
     };
 
-    const HealthTab = ({ p }) => {
+    const HealthTab = ({ p, setSyncStatus }) => {
       const [unlockedData, setUnlockedData] = useState(null);
       const [role, setRole] = useState(null);
+      const [forcePinModal, setForcePinModal] = useState(false);
+      const [tempDefaultPin, setTempDefaultPin] = useState("");
 
       const handleUnlock = async (enteredPin) => {
         const res = await postAction({ action: "getHealth", playerId: p.id, pin: enteredPin });
-        if (res.ok) { setRole(res.role); setUnlockedData(res.record || {}); return true; }
-        return false;
+        if (res.ok) {
+          if (res.mustChangePin) {
+            setTempDefaultPin(enteredPin);
+            setForcePinModal(true);
+            return true;
+          }
+          setRole(res.role);
+          setUnlockedData(res.record || {});
+          return true;
+        }
+        return res.error || "Incorrect PIN";
       };
+
+      const handleAfterForcedPin = async (newPin) => {
+        setForcePinModal(false);
+        const res = await postAction({ action: "getHealth", playerId: p.id, pin: newPin });
+        if (res.ok && !res.mustChangePin) {
+          setRole(res.role);
+          setUnlockedData(res.record || {});
+        }
+      };
+
+      if (forcePinModal) {
+        return (
+          <ChangePinModal
+            player={p}
+            forced={true}
+            initialCurrentPin={tempDefaultPin}
+            setSyncStatus={setSyncStatus || (() => {})}
+            onClose={() => setForcePinModal(false)}
+            onPinChanged={handleAfterForcedPin}
+          />
+        );
+      }
 
       if (!unlockedData) {
         return (
           <Card style={{ padding: "26px 20px", textAlign: "center", borderColor: `${BRAND.magenta}40` }}>
             <div style={{ width: 46, height: 46, borderRadius: 12, background: `${BRAND.magenta}18`, color: BRAND.magentaLight, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 12px" }}><Icon name="shield" size={24} /></div>
-            <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, letterSpacing: "0.08em", color: "#FFFFFF", marginBottom: 6 }}>PROTECTED MEDICAL RECORD</div>
-            <div style={{ fontSize: 12, color: BRAND.muted, lineHeight: 1.6, maxWidth: 360, margin: "0 auto 18px" }}>
-              Protected under <strong style={{ color: "#FFFFFF" }}>GDPR Art. 9</strong> &amp; <strong style={{ color: "#FFFFFF" }}>Lebanese Law 81/2018</strong>. Requires athlete or Federation Admin PIN.
+            <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, letterSpacing: "0.08em", color: "#FFFFFF", marginBottom: 6 }}>PROTECTED MEDICAL &amp; INJURY RECORD</div>
+            <div style={{ fontSize: 12, color: BRAND.muted, lineHeight: 1.6, maxWidth: 380, margin: "0 auto 18px" }}>
+              Medical clearances and injury reports are restricted under <strong style={{ color: "#FFFFFF" }}>Lebanese Law 81/2018</strong>. Enter the athlete's personal PIN to unlock (locks for 15 min after 5 failed attempts).
             </div>
-            <PinPad onVerify={handleUnlock} accentColor={BRAND.magenta} subtitle={`Enter ${p.name}'s PIN or Admin PIN`} />
+            <PinPad onVerify={handleUnlock} accentColor={BRAND.magenta} subtitle={`Enter ${p.name}'s Personal PIN`} />
           </Card>
         );
       }
@@ -520,14 +669,24 @@
           <div style={{ background: `${BRAND.leafGreen}15`, border: `1px solid ${BRAND.leafGreen}45`, borderRadius: 12, padding: "12px 14px", marginBottom: 14, display: "flex", gap: 10, alignItems: "center" }}>
             <Icon name="unlock" size={18} color={BRAND.leafLight} />
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: BRAND.leafLight }}>Access Granted — {role === "federation" ? "Federation Admin" : "Athlete"}</div>
-              <div style={{ fontSize: 11, color: BRAND.muted }}>Session recorded in Federation Audit Log</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: BRAND.leafLight }}>Access Granted — {role === "association" ? "LTA Admin" : "Athlete"}</div>
+              <div style={{ fontSize: 11, color: BRAND.muted }}>Session recorded in LTA Medical Access Audit Log</div>
             </div>
             <button onClick={() => setUnlockedData(null)} style={{ display: "inline-flex", alignItems: "center", gap: 5, background: `${BRAND.danger}18`, border: `1px solid ${BRAND.danger}40`, borderRadius: 8, padding: "6px 10px", color: BRAND.danger, fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
               <Icon name="lock" size={12} /> Lock
             </button>
           </div>
+          {rec.activeInjury && (
+            <div style={{ marginBottom: 14, background: `${BRAND.danger}14`, border: `1px solid ${BRAND.danger}45`, borderRadius: 12, padding: 14, display: "flex", gap: 10 }}>
+              <Icon name="alert" size={18} color={BRAND.danger} />
+              <div>
+                <div style={{ fontSize: 11, fontWeight: 700, color: BRAND.danger, marginBottom: 2 }}>CONFIDENTIAL INJURY REPORT</div>
+                <div style={{ fontSize: 13, color: BRAND.text }}>{rec.activeInjury}</div>
+              </div>
+            </div>
+          )}
           <Card>
+            <InfoRow label="Active Injury Status" value={rec.activeInjury || "Cleared — No active injury"} highlight={!!rec.activeInjury} />
             <InfoRow label="Blood Type" value={rec.bloodType || "Not recorded"} />
             <InfoRow label="Allergies" value={rec.allergies || "None documented"} />
             <InfoRow label="Cardiovascular Clearance" value={rec.cardioClearance || "Pending"} highlight />
@@ -536,8 +695,8 @@
             <InfoRow label="Concussion Protocol" value={rec.concussionProtocol || "Level 0"} />
             <InfoRow label="Resting Heart Rate" value={rec.restingHeartRate || "—"} />
             <InfoRow label="BMI" value={rec.bmi || "—"} />
-            <InfoRow label="Insurance Policy" value={rec.insurance || "LTF Group Cover"} />
-            <InfoRow label="GDPR Consent Date" value={rec.gdprConsentDate || "—"} />
+            <InfoRow label="Insurance Policy" value={rec.insurance || "LTA Group Cover"} />
+            <InfoRow label="Data Consent Date" value={rec.gdprConsentDate || "—"} />
           </Card>
         </div>
       );
@@ -557,7 +716,6 @@
         <div>
           {showEdit && <EditProfileModal player={p} clubNames={clubNames} onClose={() => setShowEdit(false)} onPhotoUpdated={onPhotoUpdated} setSyncStatus={setSyncStatus} />}
           {showPinModal && <ChangePinModal player={p} onClose={() => setShowPinModal(false)} setSyncStatus={setSyncStatus} />}
-
           <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "340px 1fr" : "1fr", gap: 18, alignItems: "start" }}>
             <Card style={{ background: `linear-gradient(160deg, ${BRAND.surfaceAlt} 0%, ${BRAND.surface} 100%)`, borderColor: `${accent}45` }}>
               <div style={{ display: "flex", gap: 14, alignItems: "center", marginBottom: 16 }}>
@@ -570,7 +728,7 @@
                   <div style={{ fontSize: 12, color: BRAND.muted, marginTop: 4 }}>{p.position} · {p.club}</div>
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
                     <Badge status={p.status} />
-                    <span style={{ fontSize: 10, background: `${accent}20`, color: accent, border: `1px solid ${accent}40`, borderRadius: 5, padding: "2px 7px", fontWeight: 700 }}>{p.gender === "F" ? "WOMEN'S" : "MEN'S"}</span>
+                    <span style={{ fontSize: 10, background: `${accent}20`, color: accent, border: `1px solid ${accent}40`, borderRadius: 5, padding: "2px 7px", fontWeight: 700 }}>{p.division || (p.gender === "F" ? "WOMEN OPEN" : "MEN OPEN")}</span>
                   </div>
                 </div>
               </div>
@@ -591,10 +749,9 @@
                 </button>
               </div>
             </Card>
-
             <div>
               <div style={{ display: "flex", gap: 6, marginBottom: 14, background: BRAND.surface, border: `1px solid ${BRAND.border}`, borderRadius: 11, padding: 4 }}>
-                {[{ id: "profile", label: "Athlete Bio", icon: "users" }, { id: "health", label: "Medical & GDPR", icon: "shield" }, { id: "stats", label: "2026 Season", icon: "activity" }].map(t => (
+                {[{ id: "profile", label: "Athlete Bio", icon: "users" }, { id: "health", label: "Medical & Injury (PIN)", icon: "shield" }, { id: "stats", label: "2026 Season", icon: "activity" }].map(t => (
                   <button key={t.id} onClick={() => setTab(t.id)} style={{
                     flex: 1, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "9px 8px", borderRadius: 8, border: "none",
                     background: tab === t.id ? accent : "transparent", color: tab === t.id ? "#FFFFFF" : BRAND.muted, fontSize: 11, fontWeight: 700, cursor: "pointer", letterSpacing: "0.04em"
@@ -604,30 +761,21 @@
               {tab === "profile" && (
                 <Card>
                   <div style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11, color: BRAND.muted, marginBottom: 8 }}>
-                    <Icon name="lock" size={12} /> Personal phone &amp; email are masked from public view
+                    <Icon name="lock" size={12} /> Contact details &amp; injury reports are hidden from public view
                   </div>
                   <InfoRow label="Full Name" value={p.name} />
-                  <InfoRow label="Federation ID" value={p.memberId} />
+                  <InfoRow label="Association ID" value={p.memberId} />
                   <InfoRow label="City" value={`${p.city}, Lebanon`} />
                   <InfoRow label="Position" value={p.position} />
-                  <InfoRow label="Division" value={p.gender === "F" ? "Open Women" : "Open Men"} />
+                  <InfoRow label="Division" value={p.division || (p.gender === "F" ? "Women Open" : "Men Open")} />
                   <InfoRow label="Affiliated Club" value={p.club} />
                   <InfoRow label="Height / Weight" value={`${p.height} · ${p.weight}`} />
                   <InfoRow label="Age" value={`${p.age} years old`} />
                   <InfoRow label="Registered Since" value={p.joined} />
                   <InfoRow label="Status" value={<Badge status={p.status} />} />
-                  {p.injury && (
-                    <div style={{ marginTop: 14, background: `${BRAND.danger}12`, border: `1px solid ${BRAND.danger}35`, borderRadius: 10, padding: 12, display: "flex", gap: 10 }}>
-                      <Icon name="alert" size={18} color={BRAND.danger} />
-                      <div>
-                        <div style={{ fontSize: 11, fontWeight: 700, color: BRAND.danger, marginBottom: 2 }}>ACTIVE INJURY REPORT</div>
-                        <div style={{ fontSize: 13, color: BRAND.text }}>{p.injury}</div>
-                      </div>
-                    </div>
-                  )}
                 </Card>
               )}
-              {tab === "health" && <HealthTab p={p} />}
+              {tab === "health" && <HealthTab p={p} setSyncStatus={setSyncStatus} />}
               {tab === "stats" && (
                 <Card>
                   <div style={{ fontSize: 11, fontWeight: 700, color: BRAND.muted, letterSpacing: "0.1em", marginBottom: 14 }}>2026 SEASON PERFORMANCE METRICS</div>
@@ -721,7 +869,7 @@
             {tMatches.length === 0 ? (
               <Card style={{ textAlign: "center", padding: "48px 20px" }}>
                 <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: "#FFFFFF" }}>NO FIXTURES PUBLISHED YET</div>
-                <div style={{ fontSize: 12, color: BRAND.muted, marginTop: 4 }}>Match draw will appear here once scheduled by LTF Competitions.</div>
+                <div style={{ fontSize: 12, color: BRAND.muted, marginTop: 4 }}>Match draw will appear here once scheduled by LTA Competitions.</div>
               </Card>
             ) : (
               rounds.map(round => (
@@ -815,9 +963,7 @@
       const [clubFilter, setClubFilter] = useState(initialClub);
       const [section, setSection] = useState(initialClub !== "all" ? "club" : "status");
       const isDesktop = useIsDesktop();
-
       useEffect(() => { setClubFilter(initialClub); if (initialClub !== "all") setSection("club"); }, [initialClub]);
-
       const clubMap = useMemo(() => Object.fromEntries(clubs.map(c => [c.name, c.logoUrl])), [clubs]);
       const clubNames = useMemo(() => [...new Set([...clubs.map(c => c.name), ...players.map(p => p.club).filter(Boolean)])], [clubs, players]);
 
@@ -854,13 +1000,10 @@
               ))}
             </div>
           </div>
-
           {section === "status" && <div className="no-scroll" style={{ display: "flex", gap: 6, marginBottom: 14, overflowX: "auto" }}>{["all", "active", "injured", "suspended"].map(f => <FB key={f} active={filter === f} color={BRAND.magentaLight} label={f === "all" ? "All Statuses" : f.charAt(0).toUpperCase() + f.slice(1)} onClick={() => setFilter(f)} />)}</div>}
           {section === "position" && <div className="no-scroll" style={{ display: "flex", gap: 6, marginBottom: 14, overflowX: "auto" }}>{["all", ...TOUCH_POSITIONS].map(p => <FB key={p} active={posFilter === p} color={BRAND.leafLight} label={p === "all" ? "All Positions" : p} onClick={() => setPosFilter(p)} />)}</div>}
           {section === "club" && <div className="no-scroll" style={{ display: "flex", gap: 6, marginBottom: 14, overflowX: "auto" }}>{["all", ...clubNames].map(c => <FB key={c} active={clubFilter === c} color={BRAND.magentaLight} label={c === "all" ? "All Clubs" : c.replace(" TC", "")} onClick={() => setClubFilter(c)} />)}</div>}
-
           <div style={{ fontSize: 11, color: BRAND.muted, marginBottom: 10 }}>Showing <strong style={{ color: "#FFFFFF" }}>{filtered.length}</strong> registered athlete{filtered.length !== 1 ? "s" : ""}</div>
-
           {isDesktop ? (
             <div style={{ background: BRAND.surface, border: `1px solid ${BRAND.border}`, borderRadius: 14, overflow: "hidden" }}>
               <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
@@ -932,7 +1075,7 @@
               <LTLogo size={isDesktop ? 82 : 68} />
               <div>
                 <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.2em", color: BRAND.magentaLight, textTransform: "uppercase", marginBottom: 4 }}>Official National Governing Body</div>
-                <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: isDesktop ? 34 : 26, letterSpacing: "0.06em", color: "#FFFFFF", lineHeight: 1.0 }}>LEBANON TOUCH FEDERATION</div>
+                <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: isDesktop ? 34 : 26, letterSpacing: "0.06em", color: "#FFFFFF", lineHeight: 1.0 }}>LEBANON TOUCH ASSOCIATION</div>
                 <div style={{ fontSize: 12, color: BRAND.muted, marginTop: 5 }}>National Rankings, Competitions &amp; Athlete Registry · Season 2026</div>
               </div>
             </div>
@@ -941,7 +1084,6 @@
               <Badge status="local" label="FIT Member Nation" />
             </div>
           </div>
-
           <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(4, 1fr)" : "1fr 1fr", gap: 12, marginBottom: 22 }}>
             {stats.map((s, idx) => {
               const iconNames = ["users", "trophy", "activity", "globe"];
@@ -959,7 +1101,6 @@
               );
             })}
           </div>
-
           <div style={{ marginBottom: 22 }}>
             <SH title="NATIONAL SQUADS" subtitle="Official FIT World & Regional Standings" />
             <div style={{ display: "grid", gridTemplateColumns: isDesktop ? `repeat(${Math.min(nationalTeam.length || 3, 4)}, 1fr)` : "1fr", gap: 12 }}>
@@ -978,7 +1119,6 @@
               ))}
             </div>
           </div>
-
           <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "1.1fr 1fr" : "1fr", gap: 18 }}>
             <div>
               <SH title="FEATURED HIGHLIGHTS" action="All Moments" onAction={() => setScreen("highlights")} />
@@ -1032,7 +1172,7 @@
           <Card style={{ marginBottom: 16, display: "flex", gap: 16, alignItems: "center", borderColor: `${BRAND.magenta}35` }}>
             <LTLogo size={58} />
             <div>
-              <div style={{ fontSize: 10, color: BRAND.magentaLight, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 3 }}>Federation Archive</div>
+              <div style={{ fontSize: 10, color: BRAND.magentaLight, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 3 }}>LTA Archive</div>
               <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, letterSpacing: "0.06em", color: "#FFFFFF" }}>SEASON 2026 TOP MOMENTS</div>
             </div>
           </Card>
@@ -1065,41 +1205,79 @@
       );
     };
 
-    const Membership = ({ memberships, clubNames, setSyncStatus }) => {
+    const Membership = ({ memberships, clubNames, setSyncStatus, onOpenPrivacy }) => {
       const [formTier, setFormTier] = useState(null);
-      const [reg, setReg] = useState({ name: "", dob: "", city: "", club: clubNames[0], email: "", phone: "" });
+      const [reg, setReg] = useState({ name: "", dob: "", city: "", club: clubNames[0], email: "", phone: "", guardianName: "", guardianPhone: "" });
+      const [privacyConsent, setPrivacyConsent] = useState(false);
+      const [parentalConsent, setParentalConsent] = useState(false);
       const [sending, setSending] = useState(false);
       const isDesktop = useIsDesktop();
 
+      const age = useMemo(() => calculateAge(reg.dob), [reg.dob]);
+      const isMinor = age !== null && age < 18;
+
       const handleEnroll = async () => {
-        if (!reg.name) return alert("Please enter your full name.");
+        if (!reg.name.trim()) return alert("Please enter your full name.");
+        if (!reg.dob) return alert("Please select your Date of Birth.");
+        if (!privacyConsent) return alert("Please agree to the LTA Privacy Policy & Data Processing Consent.");
+        if (isMinor && (!parentalConsent || !reg.guardianName.trim())) {
+          return alert("Parental/Legal Guardian consent and guardian full name are required for applicants under 18.");
+        }
         setSending(true); setSyncStatus("Saving...");
         try {
-          const res = await postAction({ action: "enrollMember", tier: formTier, ...reg });
+          const res = await postAction({
+            action: "enrollMember",
+            tier: formTier,
+            ...reg,
+            isMinor,
+            privacyConsent,
+            parentalConsent: isMinor ? parentalConsent : false
+          });
           if (res.ok) {
-            setSyncStatus("Saved"); setFormTier(null);
-            setReg({ name: "", dob: "", city: "", club: clubNames[0], email: "", phone: "" });
-            alert("Registration submitted to LTF Federation!");
+            setSyncStatus("Saved");
+            setFormTier(null);
+            setPrivacyConsent(false);
+            setParentalConsent(false);
+            setReg({ name: "", dob: "", city: "", club: clubNames[0], email: "", phone: "", guardianName: "", guardianPhone: "" });
+            alert("Registration submitted to Lebanon Touch Association!");
+          } else {
+            alert(res.error || "Could not submit registration.");
+            setSyncStatus("");
           }
-        } catch { alert("Network error submitting registration."); }
-        finally { setSending(false); setTimeout(() => setSyncStatus(""), 1500); }
+        } catch {
+          alert("Network error submitting registration.");
+          setSyncStatus("");
+        } finally {
+          setSending(false);
+          setTimeout(() => setSyncStatus(""), 1500);
+        }
       };
 
       return (
         <div>
-          <Card style={{ display: "flex", gap: 14, alignItems: "center", marginBottom: 18, borderColor: `${BRAND.magenta}35` }}>
-            <LTLogo size={58} />
-            <div>
-              <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", letterSpacing: "0.06em" }}>FEDERATION MEMBERSHIP TIERS</div>
-              <div style={{ fontSize: 12, color: BRAND.muted }}>Official Season 2026 Licensing &amp; Insurance · GDPR Compliant</div>
+          <Card style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 18, borderColor: `${BRAND.magenta}35` }}>
+            <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
+              <LTLogo size={58} />
+              <div>
+                <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", letterSpacing: "0.06em" }}>LTA MEMBERSHIP TIERS</div>
+                <div style={{ fontSize: 12, color: BRAND.muted }}>Official Season 2026 Licensing &amp; Insurance</div>
+              </div>
             </div>
+            <button onClick={onOpenPrivacy} style={{
+              display: "inline-flex", alignItems: "center", gap: 6, background: BRAND.surfaceAlt,
+              border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "8px 12px",
+              color: BRAND.text, fontSize: 11, fontWeight: 600, cursor: "pointer"
+            }}>
+              <Icon name="shield" size={14} color={BRAND.magentaLight} /> Read Privacy Policy
+            </button>
           </Card>
+
           <div style={{ display: "grid", gridTemplateColumns: isDesktop ? `repeat(${Math.min(memberships.length || 3, 3)}, 1fr)` : "1fr", gap: 14 }}>
             {memberships.map(m => (
               <Card key={m.id} hover style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", borderColor: `${m.color || BRAND.border}50` }}>
                 <div>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14 }}>
-                    <div><div style={{ fontSize: 16, fontWeight: 700, color: "#FFFFFF" }}>{m.type}</div><div style={{ fontSize: 11, color: BRAND.muted, marginTop: 2 }}>Annual Federation License</div></div>
+                    <div><div style={{ fontSize: 16, fontWeight: 700, color: "#FFFFFF" }}>{m.type}</div><div style={{ fontSize: 11, color: BRAND.muted, marginTop: 2 }}>Annual LTA License</div></div>
                     <div style={{ textAlign: "right" }}>
                       <div className="tabular" style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: m.color || BRAND.magentaLight }}>{Number(m.price || 0).toLocaleString()} L.L.</div>
                       <div style={{ fontSize: 10, color: BRAND.dim }}>{m.curr}/year</div>
@@ -1119,13 +1297,21 @@
               </Card>
             ))}
           </div>
+
           {formTier && (
-            <ModalShell onClose={() => setFormTier(null)} maxWidth={440}>
+            <ModalShell onClose={() => setFormTier(null)} maxWidth={460}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
                 <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: "#FFFFFF" }}>ENROLL — {formTier.toUpperCase()}</div>
                 <button onClick={() => setFormTier(null)} style={{ background: "none", border: "none", color: BRAND.muted, cursor: "pointer" }}><Icon name="x" size={18} /></button>
               </div>
-              {[["Full Name", "name", "text"], ["Date of Birth (YYYY-MM-DD)", "dob", "text"], ["City", "city", "text"], ["Email Address", "email", "email"], ["Phone Number", "phone", "tel"]].map(([ph, key, type]) => (
+              <input type="text" placeholder="Full Name" value={reg.name} onChange={e => setReg(r => ({ ...r, name: e.target.value }))}
+                style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "11px 13px", fontSize: 13, color: BRAND.text, outline: "none", marginBottom: 10 }} />
+              <div style={{ marginBottom: 10 }}>
+                <div style={{ fontSize: 11, color: BRAND.muted, marginBottom: 4 }}>Date of Birth {age !== null ? `(${age} yrs)` : ""}</div>
+                <input type="date" value={reg.dob} onChange={e => setReg(r => ({ ...r, dob: e.target.value }))}
+                  style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "10px 13px", fontSize: 13, color: BRAND.text, outline: "none" }} />
+              </div>
+              {[["City", "city", "text"], ["Email Address", "email", "email"], ["Phone Number", "phone", "tel"]].map(([ph, key, type]) => (
                 <input key={key} type={type} placeholder={ph} value={reg[key]} onChange={e => setReg(r => ({ ...r, [key]: e.target.value }))}
                   style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "11px 13px", fontSize: 13, color: BRAND.text, outline: "none", marginBottom: 10 }} />
               ))}
@@ -1133,6 +1319,28 @@
                 style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "11px 13px", fontSize: 13, color: BRAND.text, outline: "none", marginBottom: 12 }}>
                 {clubNames.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
+
+              {isMinor && (
+                <div style={{ background: `${BRAND.gold}14`, border: `1px solid ${BRAND.gold}45`, borderRadius: 10, padding: 12, marginBottom: 12 }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: BRAND.goldLight, marginBottom: 8 }}>UNDER-18 PARENTAL / GUARDIAN CONSENT REQUIRED</div>
+                  <input type="text" placeholder="Parent / Legal Guardian Full Name" value={reg.guardianName} onChange={e => setReg(r => ({ ...r, guardianName: e.target.value }))}
+                    style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 8, padding: "9px 11px", fontSize: 12, color: BRAND.text, outline: "none", marginBottom: 8 }} />
+                  <input type="tel" placeholder="Parent / Legal Guardian Phone" value={reg.guardianPhone} onChange={e => setReg(r => ({ ...r, guardianPhone: e.target.value }))}
+                    style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 8, padding: "9px 11px", fontSize: 12, color: BRAND.text, outline: "none", marginBottom: 8 }} />
+                  <ConsentBox checked={parentalConsent} onChange={setParentalConsent}>
+                    As parent or legal guardian of this minor applicant (under 18), I consent to their registration, insurance coverage, and data processing by Lebanon Touch Association.
+                  </ConsentBox>
+                </div>
+              )}
+
+              <ConsentBox checked={privacyConsent} onChange={setPrivacyConsent}>
+                I have read and agree to the{" "}
+                <span onClick={(e) => { e.preventDefault(); setFormTier(null); onOpenPrivacy(); }} style={{ color: BRAND.magentaLight, textDecoration: "underline", fontWeight: 700 }}>
+                  LTA Privacy Policy
+                </span>{" "}
+                and consent to the processing of my athlete registration data.
+              </ConsentBox>
+
               <button onClick={handleEnroll} disabled={sending} style={{ width: "100%", padding: "13px", background: BRAND.magenta, color: "#FFFFFF", border: "none", borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
                 {sending ? "SUBMITTING..." : "SUBMIT REGISTRATION"}
               </button>
@@ -1142,45 +1350,104 @@
       );
     };
 
-    // ─── ADMIN PORTAL ─────────────────────────────────────────────────────────
+    const PrivacyPolicy = () => (
+      <div>
+        <Card style={{ display: "flex", gap: 14, alignItems: "center", marginBottom: 18, borderColor: `${BRAND.magenta}40` }}>
+          <LTLogo size={56} />
+          <div>
+            <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", letterSpacing: "0.06em" }}>LTA PRIVACY &amp; DATA PROTECTION POLICY</div>
+            <div style={{ fontSize: 12, color: BRAND.muted }}>Lebanon Touch Association · Effective Season 2026</div>
+          </div>
+        </Card>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {[
+            ["1. Data Controller", "Lebanon Touch Association (LTA) is the data controller responsible for athlete registrations, match statistics, and medical safety records. For privacy inquiries, access requests, or data deletion, contact officiallbn@internationaltouch.org."],
+            ["2. Public Directory vs. Private Records", "Only athletic directory fields (name, club, position, division, height, weight, and match statistics) are displayed publicly. Phone numbers, email addresses, emergency contacts, and injury or medical clearances are excluded from public feeds and protected behind unique personal PINs."],
+            ["3. Medical & Injury Confidentiality", "Medical clearances and injury reports are processed solely for athlete welfare, concussion safety, and sports insurance under Lebanese Law 81/2018. Every unlock of a medical record is logged in the LTA Access Audit Log."],
+            ["4. Under-18 Athletes & Parental Consent", "Applicants under 18 years of age require explicit verifiable consent from a parent or legal guardian during registration and prior to publishing any athlete photograph."],
+            ["5. Your Rights", "Registered members may request correction or deletion of personal data, withdraw photo publication consent, or request a copy of their stored record at any time via officiallbn@internationaltouch.org."]
+          ].map(([title, body]) => (
+            <Card key={title}>
+              <div style={{ fontSize: 14, fontWeight: 700, color: "#FFFFFF", marginBottom: 6 }}>{title}</div>
+              <div style={{ fontSize: 12, color: BRAND.muted, lineHeight: 1.65 }}>{body}</div>
+            </Card>
+          ))}
+        </div>
+      </div>
+    );
+
+    // ─── ADMIN PORTAL (ALPHANUMERIC PASSWORD) ─────────────────────────────────
     const Admin = ({ players, clubs, matches, referees, onRefresh, setSyncStatus }) => {
-      const [adminPin, setAdminPin] = useState(null);
+      const [adminPass, setAdminPass] = useState(null);
+      const [passInput, setPassInput] = useState("");
+      const [authErr, setAuthErr] = useState("");
+      const [authLoading, setAuthLoading] = useState(false);
       const [sub, setSub] = useState("home");
       const [requests, setRequests] = useState([]);
       const [accessLogs, setAccessLogs] = useState([]);
       const isDesktop = useIsDesktop();
-
       const [entryMatch, setEntryMatch] = useState(null);
       const [hs, setHs] = useState(0);
       const [as_, setAs] = useState(0);
       const [showAddRef, setShowAddRef] = useState(false);
       const [newRef, setNewRef] = useState({ name: "", level: "Regional", phone: "", email: "" });
       const [showAddPlayer, setShowAddPlayer] = useState(false);
-      const [newPlayer, setNewPlayer] = useState({ name: "", age: "22", city: "Beirut", gender: "M", position: "Middle", club: (clubs[0] && clubs[0].name) || "Beirut Tigers TC", height: "175cm", weight: "72kg" });
+      const [newPlayer, setNewPlayer] = useState({ name: "", age: "22", city: "Beirut", gender: "M", division: "Men Open", position: "Middle", club: (clubs[0] && clubs[0].name) || "Beirut Tigers TC", height: "175cm", weight: "72kg" });
       const [clubModal, setClubModal] = useState(null);
       const [clubFile, setClubFile] = useState(null);
       const [savingClub, setSavingClub] = useState(false);
       const [uploadingPlayerId, setUploadingPlayerId] = useState(null);
 
-      const verifyAdmin = async (enteredPin) => {
-        const res = await postAction({ action: "adminAuth", pin: enteredPin });
-        if (res.ok) { setAdminPin(enteredPin); setRequests(res.requests || []); setAccessLogs(res.accessLogs || []); return true; }
-        return false;
+      const handleAdminLogin = async (e) => {
+        if (e) e.preventDefault();
+        if (!passInput.trim()) return;
+        setAuthLoading(true); setAuthErr("");
+        try {
+          const res = await postAction({ action: "adminAuth", pin: passInput.trim() });
+          if (res.ok) {
+            setAdminPass(passInput.trim());
+            setPassInput("");
+            setRequests(res.requests || []);
+            setAccessLogs(res.accessLogs || []);
+          } else {
+            setAuthErr(res.error || "Invalid Admin Password");
+          }
+        } catch {
+          setAuthErr("Connection error — please try again");
+        } finally {
+          setAuthLoading(false);
+        }
       };
 
       const reloadAdminData = async () => {
-        if (!adminPin) return;
-        const res = await postAction({ action: "adminAuth", pin: adminPin });
+        if (!adminPass) return;
+        const res = await postAction({ action: "adminAuth", pin: adminPass });
         if (res.ok) { setRequests(res.requests || []); setAccessLogs(res.accessLogs || []); }
       };
 
-      if (!adminPin) {
+      if (!adminPass) {
         return (
           <Card style={{ maxWidth: 420, margin: "20px auto", padding: "30px 24px", textAlign: "center", borderColor: `${BRAND.magenta}45` }}>
             <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}><LTLogo size={62} /></div>
-            <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", letterSpacing: "0.08em", marginBottom: 4 }}>FEDERATION ADMIN PORTAL</div>
-            <div style={{ fontSize: 12, color: BRAND.muted, marginBottom: 18 }}>Restricted to authorized Lebanon Touch officials</div>
-            <PinPad onVerify={verifyAdmin} accentColor={BRAND.magenta} subtitle="Enter Federation Admin PIN" />
+            <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", letterSpacing: "0.08em", marginBottom: 4 }}>LTA ADMIN PORTAL</div>
+            <div style={{ fontSize: 12, color: BRAND.muted, marginBottom: 18 }}>Restricted to authorized Lebanon Touch Association officials</div>
+            <form onSubmit={handleAdminLogin}>
+              <input
+                type="password"
+                placeholder="Enter Alphanumeric Admin Password"
+                value={passInput}
+                onChange={e => { setPassInput(e.target.value); setAuthErr(""); }}
+                style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 10, padding: "12px 14px", fontSize: 14, color: "#FFFFFF", outline: "none", marginBottom: 12, textAlign: "center" }}
+              />
+              <button type="submit" disabled={authLoading} style={{ width: "100%", padding: "12px", background: BRAND.magenta, color: "#FFFFFF", border: "none", borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: "pointer", letterSpacing: "0.05em" }}>
+                {authLoading ? "VERIFYING..." : "UNLOCK ADMIN PORTAL"}
+              </button>
+            </form>
+            {authErr && (
+              <div style={{ marginTop: 12, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: BRAND.danger, fontWeight: 600 }}>
+                <Icon name="alert" size={14} /> {authErr}
+              </div>
+            )}
           </Card>
         );
       }
@@ -1196,14 +1463,13 @@
         const handleAddPlayer = async () => {
           if (!newPlayer.name.trim()) return alert("Please enter the athlete's full name.");
           setSyncStatus("Saving...");
-          const res = await postAction({ action: "addPlayer", pin: adminPin, ...newPlayer });
+          const res = await postAction({ action: "addPlayer", pin: adminPass, ...newPlayer });
           if (res.ok) {
             setSyncStatus("Saved"); setShowAddPlayer(false);
-            setNewPlayer({ name: "", age: "22", city: "Beirut", gender: "M", position: "Middle", club: (clubs[0] && clubs[0].name) || "Beirut Tigers TC", height: "175cm", weight: "72kg" });
+            setNewPlayer({ name: "", age: "22", city: "Beirut", gender: "M", division: "Men Open", position: "Middle", club: (clubs[0] && clubs[0].name) || "Beirut Tigers TC", height: "175cm", weight: "72kg" });
             await onRefresh();
           } else { alert(res.error || "Error adding athlete"); setSyncStatus(""); }
         };
-
         return (
           <div>
             <BackBtn />
@@ -1240,24 +1506,20 @@
                   <input type="text" placeholder="City" value={newPlayer.city} onChange={e => setNewPlayer(p => ({ ...p, city: e.target.value }))}
                     style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "11px 13px", fontSize: 13, color: BRAND.text }} />
                 </div>
-                <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
-                  {[["M", "Men's Division"], ["F", "Women's Division"]].map(([val, label]) => (
-                    <button key={val} onClick={() => setNewPlayer(p => ({ ...p, gender: val }))} style={{
-                      flex: 1, padding: "9px 6px", borderRadius: 9, border: `1px solid ${newPlayer.gender === val ? BRAND.magenta : BRAND.border}`,
-                      background: newPlayer.gender === val ? `${BRAND.magenta}22` : BRAND.bg, color: newPlayer.gender === val ? BRAND.magentaLight : BRAND.muted, fontSize: 11, fontWeight: 700, cursor: "pointer"
-                    }}>{label}</button>
-                  ))}
-                </div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 10 }}>
+                  <select value={newPlayer.division} onChange={e => setNewPlayer(p => ({ ...p, division: e.target.value, gender: e.target.value.startsWith("Women") ? "F" : "M" }))}
+                    style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "11px 12px", fontSize: 13, color: BRAND.text }}>
+                    {DIVISIONS.map(d => <option key={d} value={d}>{d}</option>)}
+                  </select>
                   <select value={newPlayer.position} onChange={e => setNewPlayer(p => ({ ...p, position: e.target.value }))}
                     style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "11px 12px", fontSize: 13, color: BRAND.text }}>
                     {TOUCH_POSITIONS.map(pos => <option key={pos} value={pos}>{pos}</option>)}
                   </select>
-                  <select value={newPlayer.club} onChange={e => setNewPlayer(p => ({ ...p, club: e.target.value }))}
-                    style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "11px 12px", fontSize: 13, color: BRAND.text }}>
-                    {clubs.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
-                  </select>
                 </div>
+                <select value={newPlayer.club} onChange={e => setNewPlayer(p => ({ ...p, club: e.target.value }))}
+                  style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "11px 12px", fontSize: 13, color: BRAND.text, marginBottom: 10 }}>
+                  {clubs.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
+                </select>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 16 }}>
                   <input type="text" placeholder="Height (e.g. 178cm)" value={newPlayer.height} onChange={e => setNewPlayer(p => ({ ...p, height: e.target.value }))}
                     style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "11px 13px", fontSize: 13, color: BRAND.text }} />
@@ -1265,7 +1527,7 @@
                     style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "11px 13px", fontSize: 13, color: BRAND.text }} />
                 </div>
                 <button onClick={handleAddPlayer} style={{ width: "100%", padding: "13px", background: BRAND.leafGreen, color: "#FFFFFF", border: "none", borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
-                  SAVE ATHLETE (DEFAULT PIN: 1234)
+                  SAVE ATHLETE (TEMP PIN: 1234 — MUST CHANGE ON 1ST LOGIN)
                 </button>
               </ModalShell>
             )}
@@ -1280,25 +1542,23 @@
           try {
             let b64 = "";
             if (clubFile) b64 = await compressImageFile(clubFile, 360, 0.85);
-            const res = await postAction({ action: "saveClub", pin: adminPin, id: clubModal.id || null, name: clubModal.name, city: clubModal.city, existingLogoUrl: clubModal.existingLogoUrl || "", imageBase64: b64 });
+            const res = await postAction({ action: "saveClub", pin: adminPass, id: clubModal.id || null, name: clubModal.name, city: clubModal.city, existingLogoUrl: clubModal.existingLogoUrl || "", imageBase64: b64 });
             if (res.ok) { setSyncStatus("Saved"); setClubModal(null); setClubFile(null); await onRefresh(); }
             else { alert(res.error || "Failed to save club"); setSyncStatus(""); }
           } catch { alert("Error uploading club crest."); setSyncStatus(""); }
           finally { setSavingClub(false); }
         };
-
         const handleAdminPlayerPhoto = async (playerId, file) => {
           if (!file) return;
           setUploadingPlayerId(playerId); setSyncStatus("Uploading...");
           try {
             const b64 = await compressImageFile(file, 360, 0.85);
-            const res = await postAction({ action: "uploadPlayerPhoto", pin: adminPin, playerId, imageBase64: b64 });
+            const res = await postAction({ action: "uploadPlayerPhoto", pin: adminPass, playerId, photoConsent: true, imageBase64: b64 });
             if (res.ok) { setSyncStatus("Saved"); await onRefresh(); }
             else { alert(res.error || "Upload failed"); setSyncStatus(""); }
           } catch { alert("Error uploading player photo."); setSyncStatus(""); }
           finally { setUploadingPlayerId(null); }
         };
-
         return (
           <div>
             <BackBtn />
@@ -1322,7 +1582,6 @@
                 </Card>
               ))}
             </div>
-
             <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", marginBottom: 12 }}>ATHLETE HEADSHOTS</div>
             <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(2, 1fr)" : "1fr", gap: 10 }}>
               {players.map(p => (
@@ -1338,7 +1597,6 @@
                 </Card>
               ))}
             </div>
-
             {clubModal && (
               <ModalShell onClose={() => setClubModal(null)} maxWidth={420}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
@@ -1366,11 +1624,10 @@
         const handleSaveScore = async () => {
           if (!entryMatch) return;
           setSyncStatus("Saving...");
-          const res = await postAction({ action: "updateMatchScore", pin: adminPin, matchId: entryMatch.id, homeScore: Number(hs), awayScore: Number(as_), status: "done" });
+          const res = await postAction({ action: "updateMatchScore", pin: adminPass, matchId: entryMatch.id, homeScore: Number(hs), awayScore: Number(as_), status: "done" });
           if (res.ok) { setSyncStatus("Saved"); setEntryMatch(null); await onRefresh(); }
           else { alert(res.error || "Failed to save score"); setSyncStatus(""); }
         };
-
         return (
           <div>
             <BackBtn />
@@ -1416,25 +1673,28 @@
       if (sub === "requests") {
         const handleReview = async (reqId, decision) => {
           setSyncStatus("Saving...");
-          const res = await postAction({ action: "reviewRequest", pin: adminPin, requestId: reqId, decision });
+          const res = await postAction({ action: "resolveChangeRequest", pin: adminPass, requestId: reqId, decision });
           if (res.ok) { setSyncStatus("Saved"); await reloadAdminData(); await onRefresh(); }
           else { alert(res.error || "Error reviewing request"); setSyncStatus(""); }
         };
-
         return (
           <div>
             <BackBtn />
-            <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", marginBottom: 14 }}>PROFILE CHANGE REQUESTS ({requests.length})</div>
+            <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", marginBottom: 14 }}>PROFILE &amp; ENROLLMENT REQUESTS ({requests.length})</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {requests.length === 0 && <Card><div style={{ fontSize: 13, color: BRAND.muted, textAlign: "center", padding: 20 }}>No change requests submitted yet.</div></Card>}
+              {requests.length === 0 && <Card><div style={{ fontSize: 13, color: BRAND.muted, textAlign: "center", padding: 20 }}>No requests submitted yet.</div></Card>}
               {requests.map(r => (
                 <Card key={r.id}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                    <div><div style={{ fontSize: 14, fontWeight: 700, color: "#FFFFFF" }}>{r.player} ({r.memberId})</div><div style={{ fontSize: 11, color: BRAND.muted }}>{r.submittedAt}</div></div>
+                    <div><div style={{ fontSize: 14, fontWeight: 700, color: "#FFFFFF" }}>{r.player} ({r.memberId})</div><div style={{ fontSize: 11, color: BRAND.muted }}>{r.submittedAt || r.date}</div></div>
                     <Badge status={r.status} />
                   </div>
                   <div style={{ fontSize: 12, color: BRAND.text, background: BRAND.bg, padding: 10, borderRadius: 8, marginBottom: 10 }}>
-                    {Object.entries(r.changes || {}).filter(([, v]) => v).map(([k, v]) => <div key={k}><strong>{k}:</strong> {String(v)}</div>)}
+                    {r.field ? (
+                      <div><strong>{r.field}:</strong> {String(r.oldValue || "")} &rarr; {String(r.newValue || "")}</div>
+                    ) : (
+                      Object.entries(r.changes || {}).filter(([, v]) => v).map(([k, v]) => <div key={k}><strong>{k}:</strong> {String(v)}</div>)
+                    )}
                   </div>
                   {r.status === "pending" && (
                     <div style={{ display: "flex", gap: 8 }}>
@@ -1453,11 +1713,10 @@
         const handleAddRef = async () => {
           if (!newRef.name.trim()) return alert("Enter referee name.");
           setSyncStatus("Saving...");
-          const res = await postAction({ action: "addReferee", pin: adminPin, ...newRef });
+          const res = await postAction({ action: "addReferee", pin: adminPass, ...newRef });
           if (res.ok) { setSyncStatus("Saved"); setShowAddRef(false); setNewRef({ name: "", level: "Regional", phone: "", email: "" }); await onRefresh(); }
           else { alert(res.error || "Failed to add referee"); setSyncStatus(""); }
         };
-
         return (
           <div>
             <BackBtn />
@@ -1495,13 +1754,13 @@
         return (
           <div>
             <BackBtn />
-            <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", marginBottom: 14 }}>GDPR MEDICAL ACCESS AUDIT LOG</div>
+            <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", marginBottom: 14 }}>MEDICAL &amp; SECURITY AUDIT LOG</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {accessLogs.length === 0 && <Card><div style={{ fontSize: 13, color: BRAND.muted, textAlign: "center", padding: 20 }}>No medical record unlocks logged yet.</div></Card>}
+              {accessLogs.length === 0 && <Card><div style={{ fontSize: 13, color: BRAND.muted, textAlign: "center", padding: 20 }}>No security events logged yet.</div></Card>}
               {accessLogs.map((l, i) => (
                 <Card key={i} style={{ padding: "12px 14px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
-                    <strong style={{ color: "#FFFFFF" }}>Player ID: {l.playerId} · Role: {l.role}</strong>
+                    <strong style={{ color: "#FFFFFF" }}>Player ID: {l.playerId} · {l.action || l.role}</strong>
                     <span style={{ color: BRAND.muted }}>{l.timestamp}</span>
                   </div>
                 </Card>
@@ -1517,21 +1776,20 @@
             <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
               <LTLogo size={50} />
               <div>
-                <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", letterSpacing: "0.06em" }}>FEDERATION CONTROL PANEL</div>
+                <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", letterSpacing: "0.06em" }}>LTA CONTROL PANEL</div>
                 <div style={{ fontSize: 12, color: BRAND.muted }}>Authenticated Official Session · Google Sheets Sync Active</div>
               </div>
             </div>
-            <button onClick={() => setAdminPin(null)} style={{ background: `${BRAND.danger}18`, border: `1px solid ${BRAND.danger}40`, borderRadius: 9, padding: "8px 12px", color: BRAND.danger, fontSize: 11, fontWeight: 700, cursor: "pointer" }}>Lock Admin</button>
+            <button onClick={() => setAdminPass(null)} style={{ background: `${BRAND.danger}18`, border: `1px solid ${BRAND.danger}40`, borderRadius: 9, padding: "8px 12px", color: BRAND.danger, fontSize: 11, fontWeight: 700, cursor: "pointer" }}>Lock Admin</button>
           </Card>
-
           <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(3, 1fr)" : "1fr", gap: 12 }}>
             {[
               { id: "players", title: "Athlete Registry", desc: `${players.length} registered athletes · Add or view`, icon: "users", color: BRAND.leafLight },
               { id: "media", title: "Clubs & Media", desc: `${clubs.length} clubs · Upload crests & headshots`, icon: "camera", color: BRAND.magentaLight },
               { id: "matches", title: "Match Results", desc: `${matches.length} fixtures · Publish official scores`, icon: "trophy", color: BRAND.goldLight },
-              { id: "requests", title: "Change Requests", desc: `${pendingRequests.length} pending athlete edits`, icon: "clipboard", color: pendingRequests.length ? BRAND.goldLight : BRAND.muted },
+              { id: "requests", title: "Change Requests", desc: `${pendingRequests.length} pending athlete & enrollment requests`, icon: "clipboard", color: pendingRequests.length ? BRAND.goldLight : BRAND.muted },
               { id: "refs", title: "Match Officials", desc: `${referees.length} certified touch referees`, icon: "whistle", color: BRAND.info },
-              { id: "logs", title: "GDPR Audit Log", desc: `${accessLogs.length} medical access events`, icon: "shield", color: BRAND.magentaLight }
+              { id: "logs", title: "Security Audit Log", desc: `${accessLogs.length} medical & PIN security events`, icon: "shield", color: BRAND.magentaLight }
             ].map(item => (
               <Card key={item.id} hover onClick={() => setSub(item.id)}>
                 <div style={{ width: 40, height: 40, borderRadius: 10, background: `${item.color}18`, color: item.color, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 12 }}>
@@ -1546,7 +1804,7 @@
       );
     };
 
-// ─── MAIN APPLICATION SHELL (LEFT SIDEBAR ON DESKTOP) ─────────────────────
+    // ─── MAIN APPLICATION SHELL (LEFT SIDEBAR ON DESKTOP) ─────────────────────
     function App() {
       const [screen, setScreen] = useState("dashboard");
       const [selectedPlayer, setSelectedPlayer] = useState(null);
@@ -1604,6 +1862,7 @@
         { id: "tournaments", label: "Events", icon: "trophy" },
         { id: "highlights", label: "Moments", icon: "flame" },
         { id: "membership", label: "Join", icon: "card" },
+        { id: "privacy", label: "Privacy", icon: "shield" },
         { id: "admin", label: "Admin", icon: "settings" }
       ];
 
@@ -1624,13 +1883,12 @@
             }}>
               <div>
                 <div onClick={() => navigate("dashboard")} style={{ display: "flex", alignItems: "center", gap: 11, padding: "4px 6px 20px", borderBottom: `1px solid ${BRAND.border}`, marginBottom: 14, cursor: "pointer" }}>
-                  <LTLogo size={40} />
+                  <LTLogo size={42} />
                   <div>
                     <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 19, letterSpacing: "0.08em", color: "#FFFFFF", lineHeight: 1 }}>LEBANON TOUCH</div>
-                    <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.16em", color: BRAND.magentaLight, textTransform: "uppercase", marginTop: 2 }}>Federation Portal</div>
+                    <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.16em", color: BRAND.magentaLight, textTransform: "uppercase", marginTop: 2 }}>LTA Portal</div>
                   </div>
                 </div>
-
                 <nav style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                   {navItems.map(n => {
                     const active = !selectedPlayer && screen === n.id;
@@ -1649,7 +1907,6 @@
                   })}
                 </nav>
               </div>
-
               <div style={{ borderTop: `1px solid ${BRAND.border}`, paddingTop: 14, display: "flex", justifyContent: "space-between", alignItems: "center", paddingInline: 4 }}>
                 <span style={{ fontSize: 11, color: syncStatus ? BRAND.leafLight : BRAND.dim, fontWeight: 600 }}>
                   {syncStatus || "Season 2026"}
@@ -1676,7 +1933,7 @@
                   <LTLogo size={38} />
                   <div>
                     <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 19, letterSpacing: "0.08em", color: "#FFFFFF", lineHeight: 1 }}>LEBANON TOUCH</div>
-                    <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.16em", color: BRAND.magentaLight, textTransform: "uppercase" }}>Federation Portal</div>
+                    <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.16em", color: BRAND.magentaLight, textTransform: "uppercase" }}>LTA Portal</div>
                   </div>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -1697,7 +1954,7 @@
             {loading && data.players.length === 0 ? (
               <div style={{ textAlign: "center", padding: "80px 20px" }}>
                 <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}><LTLogo size={64} /></div>
-                <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, letterSpacing: "0.08em", color: "#FFFFFF" }}>LOADING LEBANON TOUCH FEDERATION...</div>
+                <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, letterSpacing: "0.08em", color: "#FFFFFF" }}>LOADING LEBANON TOUCH ASSOCIATION...</div>
               </div>
             ) : selectedPlayer ? (
               <div>
@@ -1713,7 +1970,8 @@
                 {screen === "clubs" && <Clubs clubs={data.clubs || []} players={data.players || []} onSelectClubPlayers={(clubName) => { setClubFilterForPlayers(clubName); setScreen("players"); }} />}
                 {screen === "tournaments" && <Tournaments tournaments={data.tournaments || []} matches={data.matches || []} clubs={data.clubs || []} />}
                 {screen === "highlights" && <Highlights highlights={data.highlights || []} />}
-                {screen === "membership" && <Membership memberships={data.memberships || []} clubNames={clubNames} setSyncStatus={setSyncStatus} />}
+                {screen === "membership" && <Membership memberships={data.memberships || []} clubNames={clubNames} setSyncStatus={setSyncStatus} onOpenPrivacy={() => navigate("privacy")} />}
+                {screen === "privacy" && <PrivacyPolicy />}
                 {screen === "admin" && <Admin players={data.players || []} clubs={data.clubs || []} matches={data.matches || []} referees={data.referees || []} onRefresh={fetchAllData} setSyncStatus={setSyncStatus} />}
               </>
             )}
@@ -1721,20 +1979,20 @@
 
           {/* MOBILE BOTTOM NAVIGATION */}
           {!isDesktop && (
-            <nav style={{
+            <nav className="no-scroll" style={{
               position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 60,
               background: "rgba(19, 25, 34, 0.96)", backdropFilter: "blur(12px)",
               borderTop: `1px solid ${BRAND.border}`,
-              display: "grid", gridTemplateColumns: `repeat(${navItems.length}, 1fr)`, padding: "8px 4px 12px"
+              display: "grid", gridTemplateColumns: `repeat(${navItems.length}, minmax(48px, 1fr))`, overflowX: "auto", padding: "8px 4px 12px"
             }}>
               {navItems.map(n => {
                 const active = !selectedPlayer && screen === n.id;
                 return (
                   <button key={n.id} onClick={() => navigate(n.id)} style={{
                     background: "none", border: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 4,
-                    color: active ? BRAND.magentaLight : BRAND.dim, fontSize: 10, fontWeight: 700, cursor: "pointer", padding: "2px 0"
+                    color: active ? BRAND.magentaLight : BRAND.dim, fontSize: 9, fontWeight: 700, cursor: "pointer", padding: "2px 0"
                   }}>
-                    <Icon name={n.icon} size={18} />
+                    <Icon name={n.icon} size={17} />
                     <span>{n.label}</span>
                   </button>
                 );
