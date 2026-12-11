@@ -43,10 +43,11 @@
   <div id="root"></div>
   <script type="text/babel">
     const { useState, useEffect, useMemo } = React;
+
     // ─── CONFIGURATION ────────────────────────────────────────────────────────
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzr7Ze9dM2vXH-412RlL5zDI0jKKW4hpf21_CHSwDGxuU03XNLi5HCiJtIiXfMYGNVD/exec";
-    const PUBLIC_SITE_URL = "https://lebanontouch.github.io/";
     const CACHE_KEY = "lta_app_cache_v2";
+
     const SOCIAL_LINKS = {
       instagram: "https://www.instagram.com/lebanon.touch/",
       facebook: "https://www.facebook.com/lebanontouch",
@@ -54,6 +55,7 @@
       email: "mailto:officiallbn@internationaltouch.org",
       emailRaw: "officiallbn@internationaltouch.org"
     };
+
     const BRAND = {
       magenta: "#C32F7F", magentaLight: "#E05A9F", magentaDark: "#982061",
       leafGreen: "#13883D", leafLight: "#22C55E", leafDark: "#0D632B",
@@ -62,16 +64,19 @@
       border: "#1F2937", borderLight: "#334155",
       text: "#F1F5F9", muted: "#94A3B8", dim: "#64748B"
     };
+
     const FALLBACK_CLUBS = [
       "Beirut Tigers TC", "Jounieh Wolves TC", "Tripoli Eagles TC", "Sidon Falcons TC",
       "Zahle Phoenix TC", "Byblos Sharks TC", "Baalbek Lions TC", "Tyre Manta TC"
     ];
+
     const TOUCH_POSITIONS = ["Middle", "Link", "Wing", "Rover", "Centre"];
     const DIVISIONS = [
       "Men Open", "Women Open", "Mixed Open",
       "Men 18", "Women 18", "Mixed 18",
       "Men 15", "Women 15", "Mixed 15"
     ];
+
     // ─── HOOKS & HELPERS ──────────────────────────────────────────────────────
     function useIsDesktop(breakpoint = 900) {
       const [isDesktop, setIsDesktop] = useState(() => window.innerWidth >= breakpoint);
@@ -83,6 +88,7 @@
       }, [breakpoint]);
       return isDesktop;
     }
+
     function calculateAge(dobStr) {
       if (!dobStr) return null;
       const d = new Date(dobStr);
@@ -90,52 +96,13 @@
       const diff = Date.now() - d.getTime();
       return Math.floor(diff / (365.25 * 24 * 60 * 60 * 1000));
     }
-    function getUrlSearchParams() {
-      try {
-        if (window.top !== window.self && window.top.location.search) {
-          return new URLSearchParams(window.top.location.search);
-        }
-      } catch (e) {}
-      return new URLSearchParams(window.location.search);
-    }
-    function syncBrowserUrl(paramsObj = {}) {
-      try {
-        const url = new URL(window.location.href);
-        url.search = "";
-        Object.entries(paramsObj).forEach(([k, v]) => {
-          if (v !== null && v !== undefined && v !== "" && v !== "home") {
-            url.searchParams.set(k, String(v));
-          }
-        });
-        window.history.replaceState({}, "", url.toString());
-      } catch (e) {}
-    }
-    function buildShareUrl(paramsObj = {}) {
-      const url = new URL(PUBLIC_SITE_URL);
-      Object.entries(paramsObj).forEach(([k, v]) => {
-        if (v !== null && v !== undefined && v !== "" && v !== "home") {
-          url.searchParams.set(k, String(v));
-        }
-      });
-      return url.toString();
-    }
-    function shareToWhatsApp(text, paramsObj = {}) {
-      const url = buildShareUrl(paramsObj);
+
+    function shareToWhatsApp(text) {
+      const url = window.location.href.split("#")[0];
       const msg = `${text}\n${url}`;
       window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
     }
-    function copyShareLink(paramsObj = {}, onDone) {
-      const url = buildShareUrl(paramsObj);
-      if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(url).then(() => {
-          if (onDone) onDone(url);
-        }).catch(() => {
-          window.prompt("Copy this direct link:", url);
-        });
-      } else {
-        window.prompt("Copy this direct link:", url);
-      }
-    }
+
     // Win = 3 pts, Draw = 1 pt, Loss = 0 pts | Ranked by PTS -> TD -> TF
     function computeStandings(matchesList, divisionFilter = "all") {
       const table = {};
@@ -146,6 +113,7 @@
         }
         return table[name];
       };
+
       matchesList.forEach(m => {
         if (divisionFilter !== "all" && String(m.division || "") !== divisionFilter) return;
         const h = ensureTeam(m.home);
@@ -169,10 +137,12 @@
           }
         }
       });
+
       return Object.values(table)
         .map(r => ({ ...r, td: r.tf - r.ta }))
         .sort((a, b) => (b.pts - a.pts) || (b.td - a.td) || (b.tf - a.tf) || a.team.localeCompare(b.team));
     }
+
     function compressImageFile(file, maxSize = 360, quality = 0.85) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -196,6 +166,7 @@
         reader.readAsDataURL(file);
       });
     }
+
     async function postAction(payload) {
       const res = await fetch(APPS_SCRIPT_URL, {
         method: "POST",
@@ -204,6 +175,7 @@
       });
       return res.json();
     }
+
     const statusMeta = s => ({
       active: { color: BRAND.leafLight, label: "Active" },
       injured: { color: BRAND.danger, label: "Injured" },
@@ -225,6 +197,7 @@
       unread: { color: BRAND.goldLight, label: "Unread" },
       resolved: { color: BRAND.leafLight, label: "Resolved" }
     }[s] || { color: BRAND.muted, label: s });
+
     // ─── ICONS & UI PRIMITIVES ────────────────────────────────────────────────
     const Icon = ({ name, size = 18, color = "currentColor", stroke = 1.9 }) => {
       const paths = {
@@ -258,7 +231,6 @@
         trash: <><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></>,
         edit: <><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></>,
         share: <><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></>,
-        link: <><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></>,
         mail: <><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></>,
         instagram: <><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></>,
         facebook: <><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></>,
@@ -272,6 +244,7 @@
         </svg>
       );
     };
+
     const SocialIconsBar = ({ size = 15, compact = false }) => {
       const items = [
         { name: "instagram", href: SOCIAL_LINKS.instagram, title: "Instagram — @lebanon.touch" },
@@ -295,6 +268,7 @@
         </div>
       );
     };
+
     const LTLogo = ({ size = 50 }) => (
       <div style={{ width: size, height: size, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, background: "transparent" }}>
         <img
@@ -305,6 +279,7 @@
         />
       </div>
     );
+
     const Avatar = ({ initials, photoUrl, size = 44, color = BRAND.magenta }) => {
       const [imgErr, setImgErr] = useState(false);
       useEffect(() => { setImgErr(false); }, [photoUrl]);
@@ -321,6 +296,7 @@
         }}>{initials || "LT"}</div>
       );
     };
+
     const ClubCrest = ({ name, logoUrl, size = 56 }) => {
       const [imgErr, setImgErr] = useState(false);
       useEffect(() => { setImgErr(false); }, [logoUrl]);
@@ -341,6 +317,7 @@
         }}>{abbr || "TC"}</div>
       );
     };
+
     const Badge = ({ status, label }) => {
       const m = statusMeta(status);
       return (
@@ -354,12 +331,14 @@
         </span>
       );
     };
+
     const Card = ({ children, style = {}, onClick, hover = false }) => (
       <div onClick={onClick} className={hover || onClick ? "hover-card" : ""}
         style={{ background: BRAND.surface, border: `1px solid ${BRAND.border}`, borderRadius: 14, padding: "16px", cursor: onClick ? "pointer" : "default", ...style }}>
         {children}
       </div>
     );
+
     const SH = ({ title, subtitle, action, onAction }) => (
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 14 }}>
         <div>
@@ -374,12 +353,14 @@
         )}
       </div>
     );
+
     const InfoRow = ({ label, value, highlight }) => (
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "11px 0", borderBottom: `1px solid ${BRAND.border}` }}>
         <span style={{ fontSize: 12, color: BRAND.muted }}>{label}</span>
         <span style={{ fontSize: 13, fontWeight: 600, color: highlight ? BRAND.magentaLight : BRAND.text, textAlign: "right", maxWidth: "65%" }}>{value}</span>
       </div>
     );
+
     const Bar = ({ label, value, max, color, suffix = "" }) => (
       <div style={{ marginBottom: 14 }}>
         <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
@@ -391,6 +372,7 @@
         </div>
       </div>
     );
+
     const ModalShell = ({ children, onClose, maxWidth = 460 }) => {
       const isDesktop = useIsDesktop();
       return (
@@ -409,6 +391,7 @@
         </div>
       );
     };
+
     const ConsentBox = ({ checked, onChange, children }) => (
       <label style={{
         display: "flex", alignItems: "flex-start", gap: 10, padding: "10px 12px",
@@ -420,10 +403,12 @@
         <span style={{ fontSize: 11, color: BRAND.text, lineHeight: 1.45 }}>{children}</span>
       </label>
     );
+
     const PinPad = ({ onVerify, accentColor = BRAND.magenta, subtitle = "Enter your personal PIN (4–8 digits)" }) => {
       const [pin, setPin] = useState("");
       const [err, setErr] = useState("");
       const [checking, setChecking] = useState(false);
+
       const submitPin = async (valueToCheck) => {
         if (checking || valueToCheck.length < 4) return;
         setChecking(true); setErr("");
@@ -440,6 +425,7 @@
           setChecking(false);
         }
       };
+
       const handleDigit = (d) => {
         if (checking) return;
         if (d === "DEL") { setPin(p => p.slice(0, -1)); setErr(""); return; }
@@ -448,6 +434,7 @@
         setPin(next);
         if (next === "1234") submitPin(next);
       };
+
       return (
         <div style={{ textAlign: "center" }}>
           <div style={{ fontSize: 12, color: BRAND.muted, marginBottom: 14 }}>{checking ? "Verifying credentials..." : subtitle}</div>
@@ -484,6 +471,7 @@
         </div>
       );
     };
+
     // ─── MODALS & HEALTH TAB ──────────────────────────────────────────────────
     const ChangePinModal = ({ player, onClose, setSyncStatus, forced = false, initialCurrentPin = "", onPinChanged }) => {
       const [currentPin, setCurrentPin] = useState(initialCurrentPin);
@@ -492,6 +480,7 @@
       const [err, setErr] = useState("");
       const [saving, setSaving] = useState(false);
       const [done, setDone] = useState(false);
+
       const handleSave = async () => {
         setErr("");
         if (!/^\d{4,8}$/.test(currentPin)) return setErr("Enter your current PIN (4–8 digits).");
@@ -520,6 +509,7 @@
           setSaving(false);
         }
       };
+
       return (
         <ModalShell onClose={forced ? () => {} : onClose} maxWidth={410}>
           {!done ? (
@@ -533,7 +523,7 @@
               <div style={{ fontSize: 12, color: forced ? BRAND.goldLight : BRAND.muted, marginBottom: 16 }}>
                 {forced
                   ? `${player.name}: For your privacy, you must replace the default PIN (1234) with a unique 4–8 digit PIN before accessing private records.`
-                  : `${player.name} (${player.memberId}) · Choose a unique 4–8 digit PIN`}
+                  : `{player.memberId}) · Choose a unique 4–8 digit PIN`}
               </div>
               {!forced && (
                 <div style={{ marginBottom: 12 }}>
@@ -566,6 +556,7 @@
         </ModalShell>
       );
     };
+
     const EditProfileModal = ({ player, clubNames, onClose, onPhotoUpdated, setSyncStatus }) => {
       const [verifiedPin, setVerifiedPin] = useState(null);
       const [forcePinSetup, setForcePinSetup] = useState(false);
@@ -577,6 +568,7 @@
       const [photoConsent, setPhotoConsent] = useState(false);
       const [photoMsg, setPhotoMsg] = useState("");
       const [form, setForm] = useState({ phone: "", email: "", city: player.city || "", club: player.club || clubNames[0], height: player.height || "", weight: player.weight || "", emergency: "" });
+
       const verifyPlayerPin = async (enteredPin) => {
         const res = await postAction({ action: "getHealth", playerId: player.id, pin: enteredPin });
         if (res.ok) {
@@ -590,6 +582,7 @@
         }
         return res.error || "Incorrect PIN";
       };
+
       const handlePhotoPick = async (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
@@ -609,6 +602,7 @@
         } catch { alert("Error processing image."); setSyncStatus(""); }
         finally { setUploadingPhoto(false); setTimeout(() => setSyncStatus(""), 1500); }
       };
+
       const handleSubmit = async () => {
         setSubmitting(true); setSyncStatus("Saving...");
         try {
@@ -618,6 +612,7 @@
         } catch { alert("Network error while submitting request."); setSyncStatus(""); }
         finally { setSubmitting(false); }
       };
+
       if (forcePinSetup) {
         return (
           <ChangePinModal
@@ -633,6 +628,7 @@
           />
         );
       }
+
       return (
         <ModalShell onClose={onClose} maxWidth={460}>
           {!verifiedPin && (
@@ -654,9 +650,11 @@
                 </div>
                 <button onClick={onClose} style={{ background: "none", border: "none", color: BRAND.muted, cursor: "pointer" }}><Icon name="x" size={18} /></button>
               </div>
+
               <ConsentBox checked={photoConsent} onChange={setPhotoConsent}>
                 I consent to Lebanon Touch Association publishing my uploaded headshot on my public athlete profile in accordance with the LTA Privacy Policy.
               </ConsentBox>
+
               <label style={{
                 display: "flex", alignItems: "center", justifyContent: "center", gap: 6, marginBottom: 14,
                 background: photoConsent ? `${BRAND.leafGreen}22` : BRAND.surfaceAlt,
@@ -668,6 +666,7 @@
                 <input type="file" accept="image/*" onChange={handlePhotoPick} disabled={!photoConsent || uploadingPhoto} style={{ display: "none" }} />
               </label>
               {photoMsg && <div style={{ fontSize: 11, color: BRAND.leafLight, fontWeight: 600, marginBottom: 10, textAlign: "center" }}>{photoMsg}</div>}
+
               <div style={{ fontSize: 10, color: BRAND.goldLight, fontWeight: 700, letterSpacing: "0.06em", marginBottom: 10 }}>PROFILE DETAIL EDITS (SENT TO ADMIN FOR APPROVAL)</div>
               {[["New Phone Number (Private)", "phone", "tel", "+961 70 ..."], ["New Email Address (Private)", "email", "email", "name@example.com"], ["City", "city", "text", player.city], ["Height (e.g. 180cm)", "height", "text", player.height], ["Weight (e.g. 75kg)", "weight", "text", player.weight], ["Emergency Contact (Private)", "emergency", "text", "Name — +961 ..."]].map(([label, key, type, ph]) => (
                 <div key={key} style={{ marginBottom: 10 }}>
@@ -698,11 +697,13 @@
         </ModalShell>
       );
     };
+
     const HealthTab = ({ p, setSyncStatus }) => {
       const [unlockedData, setUnlockedData] = useState(null);
       const [role, setRole] = useState(null);
       const [forcePinModal, setForcePinModal] = useState(false);
       const [tempDefaultPin, setTempDefaultPin] = useState("");
+
       const handleUnlock = async (enteredPin) => {
         const res = await postAction({ action: "getHealth", playerId: p.id, pin: enteredPin });
         if (res.ok) {
@@ -717,6 +718,7 @@
         }
         return res.error || "Incorrect PIN";
       };
+
       const handleAfterForcedPin = async (newPin) => {
         setForcePinModal(false);
         const res = await postAction({ action: "getHealth", playerId: p.id, pin: newPin });
@@ -725,6 +727,7 @@
           setUnlockedData(res.record || {});
         }
       };
+
       if (forcePinModal) {
         return (
           <ChangePinModal
@@ -737,6 +740,7 @@
           />
         );
       }
+
       if (!unlockedData) {
         return (
           <Card style={{ padding: "26px 20px", textAlign: "center", borderColor: `${BRAND.magenta}40` }}>
@@ -749,6 +753,7 @@
           </Card>
         );
       }
+
       const rec = unlockedData;
       return (
         <div>
@@ -787,6 +792,7 @@
         </div>
       );
     };
+
     // ─── PUBLIC SCREENS ───────────────────────────────────────────────────────
     const PlayerDetail = ({ player: p, clubs, clubNames, onPhotoUpdated, setSyncStatus }) => {
       const [tab, setTab] = useState("profile");
@@ -796,12 +802,13 @@
       if (!p) return null;
       const accent = p.gender === "F" ? BRAND.magenta : BRAND.leafGreen;
       const clubObj = clubs.find(c => c.name === p.club);
+
       return (
         <div>
           {showEdit && <EditProfileModal player={p} clubNames={clubNames} onClose={() => setShowEdit(false)} onPhotoUpdated={onPhotoUpdated} setSyncStatus={setSyncStatus} />}
           {showPinModal && <ChangePinModal player={p} onClose={() => setShowPinModal(false)} setSyncStatus={setSyncStatus} />}
           <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "340px 1fr" : "1fr", gap: 18, alignItems: "start" }}>
-            <Card style={{ background: `linear-gradient(160deg, ${BRAND.surfaceAlt} 0%, ${BRAND.surface} 100%)`, borderColor: `${accent}45` }}>
+            <Card style={{ background: `linear-gradient(160deg, ${BRAND.surfaceAlt} 0%, {accent}45` }}>
               <div style={{ display: "flex", gap: 14, alignItems: "center", marginBottom: 16 }}>
                 <div style={{ position: "relative" }}>
                   <Avatar initials={p.photo} photoUrl={p.photoUrl} size={74} color={accent} />
@@ -832,16 +839,10 @@
                   <Icon name="key" size={14} /> Change PIN
                 </button>
               </div>
-              <div style={{ display: "flex", gap: 8 }}>
-                <button onClick={() => shareToWhatsApp(`🇱🇧 Lebanon Touch Association — Official Athlete Profile\n${p.name} (${p.memberId})\nDivision: ${p.division || "Open"} · Club: ${p.club}\nNational Rank: #${p.rank} (${p.points} pts · ${p.tries} tries)`, { player: p.id })}
-                  style={{ flex: 1, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, background: `${BRAND.leafGreen}18`, border: `1px solid ${BRAND.leafGreen}45`, borderRadius: 9, padding: "8px 10px", color: BRAND.leafLight, fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
-                  <Icon name="share" size={13} /> Share on WhatsApp
-                </button>
-                <button onClick={() => copyShareLink({ player: p.id }, () => setSyncStatus && setSyncStatus("Link Copied"))}
-                  style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5, background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "8px 11px", color: BRAND.text, fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
-                  <Icon name="link" size={13} /> Copy
-                </button>
-              </div>
+              <button onClick={() => shareToWhatsApp(`🇱🇧 Lebanon Touch Association — Official Athlete Profile\n{p.memberId})\nDivision: ${p.division || "Open"} · Club: ${p.club}\nNational Rank: #${p.rank} (${p.points} pts · ${p.tries} tries)`)}
+                style={{ width: "100%", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, background: `${BRAND.leafGreen}18`, border: `1px solid ${BRAND.leafGreen}45`, borderRadius: 9, padding: "8px 10px", color: BRAND.leafLight, fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
+                <Icon name="share" size={13} /> Share Athlete Profile on WhatsApp
+              </button>
             </Card>
             <div>
               <div style={{ display: "flex", gap: 6, marginBottom: 14, background: BRAND.surface, border: `1px solid ${BRAND.border}`, borderRadius: 11, padding: 4 }}>
@@ -883,6 +884,7 @@
         </div>
       );
     };
+
     const Clubs = ({ clubs, players, onSelectClubPlayers }) => {
       const isDesktop = useIsDesktop();
       return (
@@ -930,6 +932,7 @@
         </div>
       );
     };
+
     const StandingsTable = ({ standings, clubMap }) => {
       if (!standings.length) {
         return (
@@ -984,35 +987,23 @@
         </div>
       );
     };
-    const Tournaments = ({ tournaments, matches, clubs, initialTournamentId = null, highlightedMatchId = null, setSyncStatus }) => {
-      const [mainTab, setMainTab] = useState(highlightedMatchId ? "calendar" : "tournaments");
+
+    const Tournaments = ({ tournaments, matches, clubs }) => {
+      const [mainTab, setMainTab] = useState("tournaments");
       const [filter, setFilter] = useState("all");
       const [divFilter, setDivFilter] = useState("all");
       const [selectedT, setSelectedT] = useState(null);
       const [detailTab, setDetailTab] = useState("fixtures");
       const isDesktop = useIsDesktop();
-      useEffect(() => {
-        if (initialTournamentId && tournaments.length) {
-          const found = tournaments.find(t => String(t.id) === String(initialTournamentId));
-          if (found) setSelectedT(found);
-        }
-      }, [initialTournamentId, tournaments]);
-      useEffect(() => {
-        if (highlightedMatchId) {
-          setMainTab("calendar");
-          setTimeout(() => {
-            const el = document.getElementById(`match-${highlightedMatchId}`);
-            if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
-          }, 250);
-        }
-      }, [highlightedMatchId]);
       const filters = ["all", "ongoing", "upcoming", "completed", "national", "local", "continental", "international"];
       const filtered = filter === "all" ? tournaments : tournaments.filter(t => t.level === filter || t.status === filter);
       const clubMap = useMemo(() => Object.fromEntries(clubs.map(c => [c.name, c.logoUrl])), [clubs]);
+
       const globalStandings = useMemo(() => computeStandings(matches, divFilter), [matches, divFilter]);
       const calendarMatches = useMemo(() => {
         return matches.filter(m => divFilter === "all" || m.division === divFilter);
       }, [matches, divFilter]);
+
       if (selectedT) {
         const tMatches = matches.filter(m => (String(m.tournamentId) === String(selectedT.id) || m.tournament === selectedT.name) && (divFilter === "all" || m.division === divFilter));
         const tStandings = computeStandings(matches.filter(m => String(m.tournamentId) === String(selectedT.id) || m.tournament === selectedT.name), divFilter);
@@ -1020,19 +1011,13 @@
         return (
           <div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
-              <button onClick={() => { setSelectedT(null); setDivFilter("all"); syncBrowserUrl({ page: "tournaments" }); }} style={{ display: "inline-flex", alignItems: "center", gap: 6, background: BRAND.surface, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "8px 14px", color: BRAND.text, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
+              <button onClick={() => { setSelectedT(null); setDivFilter("all"); }} style={{ display: "inline-flex", alignItems: "center", gap: 6, background: BRAND.surface, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "8px 14px", color: BRAND.text, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
                 <Icon name="chevronLeft" size={15} /> Back to Events
               </button>
-              <div style={{ display: "flex", gap: 6 }}>
-                <button onClick={() => shareToWhatsApp(`🏆 ${selectedT.name} (${selectedT.location} · ${selectedT.date})\nFollow live scores & standings on the Lebanon Touch Association Portal!`, { tournament: selectedT.id })}
-                  style={{ display: "inline-flex", alignItems: "center", gap: 6, background: `${BRAND.leafGreen}18`, border: `1px solid ${BRAND.leafGreen}45`, borderRadius: 9, padding: "8px 12px", color: BRAND.leafLight, fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
-                  <Icon name="share" size={13} /> Share Tournament
-                </button>
-                <button onClick={() => copyShareLink({ tournament: selectedT.id }, () => setSyncStatus && setSyncStatus("Link Copied"))}
-                  style={{ display: "inline-flex", alignItems: "center", gap: 5, background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "8px 11px", color: BRAND.text, fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
-                  <Icon name="link" size={13} /> Copy
-                </button>
-              </div>
+              <button onClick={() => shareToWhatsApp(`🏆 {selectedT.location} · ${selectedT.date})\nFollow live scores & standings on the Lebanon Touch Association Portal!`)}
+                style={{ display: "inline-flex", alignItems: "center", gap: 6, background: `${BRAND.leafGreen}18`, border: `1px solid ${BRAND.leafGreen}45`, borderRadius: 9, padding: "8px 12px", color: BRAND.leafLight, fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
+                <Icon name="share" size={13} /> Share Tournament
+              </button>
             </div>
             <Card style={{ marginBottom: 14, borderColor: `${BRAND.magenta}45` }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
@@ -1046,6 +1031,7 @@
                 <div style={{ display: "flex", gap: 6 }}><Badge status={selectedT.status} /><Badge status={selectedT.level} /></div>
               </div>
             </Card>
+
             <div className="no-scroll" style={{ display: "flex", gap: 6, marginBottom: 12, overflowX: "auto" }}>
               {["all", ...DIVISIONS].map(d => (
                 <button key={d} onClick={() => setDivFilter(d)} style={{
@@ -1056,6 +1042,7 @@
                 }}>{d === "all" ? "All Divisions" : d}</button>
               ))}
             </div>
+
             <div style={{ display: "flex", gap: 6, marginBottom: 16, background: BRAND.surface, border: `1px solid ${BRAND.border}`, borderRadius: 10, padding: 4, maxWidth: 340 }}>
               {[["fixtures", `Fixtures (${tMatches.length})`], ["standings", "Standings Table"]].map(([id, label]) => (
                 <button key={id} onClick={() => setDetailTab(id)} style={{
@@ -1065,6 +1052,7 @@
                 }}>{label}</button>
               ))}
             </div>
+
             {detailTab === "standings" ? (
               <StandingsTable standings={tStandings} clubMap={clubMap} />
             ) : tMatches.length === 0 ? (
@@ -1114,6 +1102,7 @@
           </div>
         );
       }
+
       return (
         <div>
           <div style={{ display: "flex", gap: 6, marginBottom: 14, background: BRAND.surface, border: `1px solid ${BRAND.border}`, borderRadius: 11, padding: 4, maxWidth: 460 }}>
@@ -1125,6 +1114,7 @@
               }}>{label}</button>
             ))}
           </div>
+
           {mainTab !== "tournaments" && (
             <div className="no-scroll" style={{ display: "flex", gap: 6, marginBottom: 14, overflowX: "auto" }}>
               {["all", ...DIVISIONS].map(d => (
@@ -1137,34 +1127,34 @@
               ))}
             </div>
           )}
+
           {mainTab === "standings" && <StandingsTable standings={globalStandings} clubMap={clubMap} />}
+
           {mainTab === "calendar" && (
             <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(2, 1fr)" : "1fr", gap: 10 }}>
               {calendarMatches.length === 0 && <Card><div style={{ fontSize: 13, color: BRAND.muted, textAlign: "center", padding: 20 }}>No matches scheduled in this division yet.</div></Card>}
-              {calendarMatches.map(m => {
-                const isTarget = highlightedMatchId && String(m.id) === String(highlightedMatchId);
-                return (
-                  <div key={m.id} id={`match-${m.id}`} style={{ background: BRAND.surface, border: `1px solid ${isTarget ? BRAND.magenta : BRAND.border}`, borderRadius: 14, padding: 16 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                      <span style={{ fontSize: 11, fontWeight: 700, color: BRAND.magentaLight }}>{m.tournament} · {m.division}</span>
-                      <Badge status={m.status} />
-                    </div>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: "#FFFFFF" }}>{m.home} vs {m.away}</div>
-                      <div className="tabular" style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF" }}>{m.homeScore ?? "-"} : {m.awayScore ?? "-"}</div>
-                    </div>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 11, color: BRAND.muted }}>
-                      <span>{m.round} {m.date ? `· ${m.date}` : ""} {m.time ? `· ${m.time}` : ""} {m.pitch ? `· ${m.pitch}` : ""}</span>
-                      <button onClick={() => shareToWhatsApp(`🏉 ${m.tournament} (${m.division})\n${m.home} ${m.homeScore ?? ""} vs ${m.awayScore ?? ""} ${m.away} (${String(m.status || "").toUpperCase()})`, { match: m.id })}
-                        style={{ background: "none", border: "none", color: BRAND.leafLight, fontSize: 11, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4 }}>
-                        <Icon name="share" size={12} /> Share
-                      </button>
-                    </div>
+              {calendarMatches.map(m => (
+                <Card key={m.id}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                    <span style={{ fontSize: 11, fontWeight: 700, color: BRAND.magentaLight }}>{m.tournament} · {m.division}</span>
+                    <Badge status={m.status} />
                   </div>
-                );
-              })}
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: "#FFFFFF" }}>{m.home} vs {m.away}</div>
+                    <div className="tabular" style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF" }}>{m.homeScore ?? "-"} : {m.awayScore ?? "-"}</div>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 11, color: BRAND.muted }}>
+                    <span>{m.round} {m.date ? `· ${m.date}` : ""} {m.time ? `· ${m.time}` : ""} {m.pitch ? `· ${m.pitch}` : ""}</span>
+                    <button onClick={() => shareToWhatsApp(`🏉 {m.division})\n${m.home} ${m.homeScore ?? ""} vs ${m.awayScore ?? ""} {m.status.toUpperCase()})`)}
+                      style={{ background: "none", border: "none", color: BRAND.leafLight, fontSize: 11, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                      <Icon name="share" size={12} /> Share
+                    </button>
+                  </div>
+                </Card>
+              ))}
             </div>
           )}
+
           {mainTab === "tournaments" && (
             <>
               <div className="no-scroll" style={{ display: "flex", gap: 6, marginBottom: 16, overflowX: "auto", paddingBottom: 4 }}>
@@ -1198,7 +1188,7 @@
                         </div>
                       </div>
                       <div style={{ fontSize: 11, color: BRAND.magentaLight, fontWeight: 600, marginBottom: 12 }}>Divisions: {t.divisions}</div>
-                      <button onClick={() => { setSelectedT(t); syncBrowserUrl({ tournament: t.id }); }} style={{
+                      <button onClick={() => setSelectedT(t)} style={{
                         width: "100%", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "10px",
                         background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9,
                         color: BRAND.text, fontSize: 11, fontWeight: 700, cursor: "pointer", letterSpacing: "0.05em"
@@ -1214,6 +1204,7 @@
         </div>
       );
     };
+
     const Players = ({ players, clubs, initialClub = "all", setSelectedPlayer }) => {
       const [search, setSearch] = useState("");
       const [filter, setFilter] = useState("all");
@@ -1225,6 +1216,7 @@
       useEffect(() => { setClubFilter(initialClub); if (initialClub !== "all") setSection("club"); }, [initialClub]);
       const clubMap = useMemo(() => Object.fromEntries(clubs.map(c => [c.name, c.logoUrl])), [clubs]);
       const clubNames = useMemo(() => [...new Set([...clubs.map(c => c.name), ...players.map(p => p.club).filter(Boolean)])], [clubs, players]);
+
       const filtered = players.filter(p =>
         (filter === "all" || p.status === filter) &&
         (divFilter === "all" || (p.division || (p.gender === "F" ? "Women Open" : "Men Open")) === divFilter) &&
@@ -1232,12 +1224,14 @@
         (clubFilter === "all" || p.club === clubFilter) &&
         (String(p.name).toLowerCase().includes(search.toLowerCase()) || String(p.club).toLowerCase().includes(search.toLowerCase()))
       );
+
       const FB = ({ active, color, label, onClick }) => (
         <button onClick={onClick} style={{
           padding: "5px 12px", borderRadius: 8, flexShrink: 0, border: `1px solid ${active ? color : BRAND.border}`,
           background: active ? `${color}20` : BRAND.surface, color: active ? color : BRAND.muted, fontSize: 11, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap"
         }}>{label}</button>
       );
+
       return (
         <div>
           <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "1fr auto" : "1fr", gap: 10, marginBottom: 12 }}>
@@ -1319,7 +1313,8 @@
         </div>
       );
     };
-    const Dashboard = ({ setScreen, setSelectedPlayer, onOpenNewsArticle, players, tournaments, highlights, nationalTeam, stats, news }) => {
+
+    const Dashboard = ({ setScreen, setSelectedPlayer, players, tournaments, highlights, nationalTeam, stats, news }) => {
       const isDesktop = useIsDesktop();
       return (
         <div>
@@ -1341,6 +1336,7 @@
               <Badge status="local" label="FIT Member Nation" />
             </div>
           </div>
+
           <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(4, 1fr)" : "1fr 1fr", gap: 12, marginBottom: 22 }}>
             {stats.map((s, idx) => {
               const iconNames = ["users", "trophy", "activity", "globe"];
@@ -1358,12 +1354,13 @@
               );
             })}
           </div>
+
           {news && news.length > 0 && (
             <div style={{ marginBottom: 22 }}>
               <SH title="LATEST LTA NEWS & ANNOUNCEMENTS" action="All News" onAction={() => setScreen("news")} />
               <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(2, 1fr)" : "1fr", gap: 12 }}>
                 {news.slice(0, 2).map(item => (
-                  <Card key={item.id} hover onClick={() => onOpenNewsArticle ? onOpenNewsArticle(item.id) : setScreen("news")}>
+                  <Card key={item.id} hover onClick={() => setScreen("news")}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
                       <span style={{ fontSize: 10, fontWeight: 700, color: BRAND.magentaLight, textTransform: "uppercase", letterSpacing: "0.08em" }}>{item.category || "Announcement"}</span>
                       <span style={{ fontSize: 11, color: BRAND.dim }}>{item.date}</span>
@@ -1375,6 +1372,7 @@
               </div>
             </div>
           )}
+
           <div style={{ marginBottom: 22 }}>
             <SH title="NATIONAL SQUADS" subtitle="Official FIT World & Regional Standings" />
             <div style={{ display: "grid", gridTemplateColumns: isDesktop ? `repeat(${Math.min(nationalTeam.length || 3, 4)}, 1fr)` : "1fr", gap: 12 }}>
@@ -1393,6 +1391,7 @@
               ))}
             </div>
           </div>
+
           <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "1.1fr 1fr" : "1fr", gap: 18 }}>
             <div>
               <SH title="FEATURED HIGHLIGHTS" action="All Moments" onAction={() => setScreen("highlights")} />
@@ -1436,46 +1435,26 @@
         </div>
       );
     };
-    const News = ({ news, initialArticleId = null, onArticleChange, setSyncStatus }) => {
+
+    const News = ({ news }) => {
       const [activeArticle, setActiveArticle] = useState(null);
       const isDesktop = useIsDesktop();
-      useEffect(() => {
-        if (initialArticleId && news && news.length > 0) {
-          const found = news.find(n => String(n.id) === String(initialArticleId));
-          if (found) setActiveArticle(found);
-        }
-      }, [initialArticleId, news]);
-      const openArticle = (item) => {
-        setActiveArticle(item);
-        syncBrowserUrl({ news: item.id });
-        if (onArticleChange) onArticleChange(item.id);
-      };
-      const closeArticle = () => {
-        setActiveArticle(null);
-        syncBrowserUrl({ page: "news" });
-        if (onArticleChange) onArticleChange(null);
-      };
       return (
         <div>
-          <Card style={{ marginBottom: 16, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, borderColor: `${BRAND.magenta}35` }}>
-            <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
-              <LTLogo size={58} />
-              <div>
-                <div style={{ fontSize: 10, color: BRAND.magentaLight, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 3 }}>Official Bulletins</div>
-                <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, letterSpacing: "0.06em", color: "#FFFFFF" }}>NEWS &amp; ANNOUNCEMENTS</div>
-              </div>
+          <Card style={{ marginBottom: 16, display: "flex", gap: 16, alignItems: "center", borderColor: `${BRAND.magenta}35` }}>
+            <LTLogo size={58} />
+            <div>
+              <div style={{ fontSize: 10, color: BRAND.magentaLight, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 3 }}>Official Bulletins</div>
+              <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, letterSpacing: "0.06em", color: "#FFFFFF" }}>NEWS &amp; ANNOUNCEMENTS</div>
             </div>
-            <button onClick={() => copyShareLink({ page: "news" }, () => setSyncStatus && setSyncStatus("News Page Copied"))}
-              style={{ display: "inline-flex", alignItems: "center", gap: 6, background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "8px 12px", color: BRAND.text, fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
-              <Icon name="link" size={13} /> Copy News Page Link
-            </button>
           </Card>
+
           {(!news || news.length === 0) ? (
             <Card><div style={{ fontSize: 13, color: BRAND.muted, textAlign: "center", padding: 28 }}>No news articles published yet.</div></Card>
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(2, 1fr)" : "1fr", gap: 14 }}>
               {news.map(item => (
-                <Card key={item.id} hover onClick={() => openArticle(item)} style={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+                <Card key={item.id} hover onClick={() => setActiveArticle(item)} style={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
                   <div>
                     {item.imageUrl && (
                       <img src={item.imageUrl} alt={item.title} style={{ width: "100%", height: 170, objectFit: "cover", borderRadius: 10, marginBottom: 12, background: BRAND.surfaceAlt }} />
@@ -1489,29 +1468,24 @@
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: 10, borderTop: `1px solid ${BRAND.border}` }}>
                     <span style={{ fontSize: 11, fontWeight: 700, color: BRAND.text }}>Read Full Story &rarr;</span>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                      <button onClick={(e) => { e.stopPropagation(); copyShareLink({ news: item.id }, () => setSyncStatus && setSyncStatus("Article Link Copied")); }}
-                        style={{ background: "none", border: "none", color: BRAND.muted, fontSize: 11, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4 }}>
-                        <Icon name="link" size={12} /> Copy Link
-                      </button>
-                      <button onClick={(e) => { e.stopPropagation(); shareToWhatsApp(`📰 ${item.title}\n${item.summary || ""}`, { news: item.id }); }}
-                        style={{ background: "none", border: "none", color: BRAND.leafLight, fontSize: 11, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4 }}>
-                        <Icon name="share" size={12} /> WhatsApp
-                      </button>
-                    </div>
+                    <button onClick={(e) => { e.stopPropagation(); shareToWhatsApp(`📰 ${item.title}\n${item.summary || ""}`); }}
+                      style={{ background: "none", border: "none", color: BRAND.leafLight, fontSize: 11, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                      <Icon name="share" size={12} /> WhatsApp
+                    </button>
                   </div>
                 </Card>
               ))}
             </div>
           )}
+
           {activeArticle && (
-            <ModalShell onClose={closeArticle} maxWidth={560}>
+            <ModalShell onClose={() => setActiveArticle(null)} maxWidth={560}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 12 }}>
                 <div>
                   <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.magentaLight, textTransform: "uppercase", letterSpacing: "0.08em" }}>{activeArticle.category} · {activeArticle.date}</div>
                   <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 24, color: "#FFFFFF", letterSpacing: "0.04em", marginTop: 4 }}>{activeArticle.title}</div>
                 </div>
-                <button onClick={closeArticle} style={{ background: "none", border: "none", color: BRAND.muted, cursor: "pointer" }}><Icon name="x" size={18} /></button>
+                <button onClick={() => setActiveArticle(null)} style={{ background: "none", border: "none", color: BRAND.muted, cursor: "pointer" }}><Icon name="x" size={18} /></button>
               </div>
               {activeArticle.imageUrl && (
                 <img src={activeArticle.imageUrl} alt={activeArticle.title} style={{ width: "100%", maxHeight: 240, objectFit: "cover", borderRadius: 10, marginBottom: 14 }} />
@@ -1519,21 +1493,16 @@
               <div style={{ fontSize: 13, color: BRAND.text, lineHeight: 1.7, whiteSpace: "pre-line", marginBottom: 16 }}>
                 {activeArticle.body || activeArticle.summary}
               </div>
-              <div style={{ display: "flex", gap: 8 }}>
-                <button onClick={() => shareToWhatsApp(`📰 ${activeArticle.title}\n${activeArticle.summary || ""}`, { news: activeArticle.id })}
-                  style={{ flex: 1, padding: "11px", background: `${BRAND.leafGreen}22`, border: `1px solid ${BRAND.leafGreen}50`, borderRadius: 9, color: BRAND.leafLight, fontSize: 12, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
-                  <Icon name="share" size={14} /> Share on WhatsApp
-                </button>
-                <button onClick={() => copyShareLink({ news: activeArticle.id }, () => setSyncStatus && setSyncStatus("Article Link Copied"))}
-                  style={{ padding: "11px 14px", background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, color: BRAND.text, fontSize: 12, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
-                  <Icon name="link" size={14} /> Copy Link
-                </button>
-              </div>
+              <button onClick={() => shareToWhatsApp(`📰 ${activeArticle.title}\n${activeArticle.summary || ""}`)}
+                style={{ width: "100%", padding: "11px", background: `${BRAND.leafGreen}22`, border: `1px solid ${BRAND.leafGreen}50`, borderRadius: 9, color: BRAND.leafLight, fontSize: 12, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+                <Icon name="share" size={14} /> Share Article on WhatsApp
+              </button>
             </ModalShell>
           )}
         </div>
       );
     };
+
     const Highlights = ({ highlights }) => {
       const [cat, setCat] = useState("all");
       const isDesktop = useIsDesktop();
@@ -1575,6 +1544,7 @@
         </div>
       );
     };
+
     const Membership = ({ memberships, clubNames, setSyncStatus, onOpenPrivacy }) => {
       const [formTier, setFormTier] = useState(null);
       const [reg, setReg] = useState({ name: "", dob: "", city: "", club: clubNames[0], email: "", phone: "", guardianName: "", guardianPhone: "" });
@@ -1582,8 +1552,10 @@
       const [parentalConsent, setParentalConsent] = useState(false);
       const [sending, setSending] = useState(false);
       const isDesktop = useIsDesktop();
+
       const age = useMemo(() => calculateAge(reg.dob), [reg.dob]);
       const isMinor = age !== null && age < 18;
+
       const handleEnroll = async () => {
         if (!reg.name.trim()) return alert("Please enter your full name.");
         if (!reg.dob) return alert("Please select your Date of Birth.");
@@ -1620,6 +1592,7 @@
           setTimeout(() => setSyncStatus(""), 1500);
         }
       };
+
       return (
         <div>
           <Card style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 18, borderColor: `${BRAND.magenta}35` }}>
@@ -1638,6 +1611,7 @@
               <Icon name="shield" size={14} color={BRAND.magentaLight} /> Read Privacy Policy
             </button>
           </Card>
+
           <div style={{ display: "grid", gridTemplateColumns: isDesktop ? `repeat(${Math.min(memberships.length || 3, 3)}, 1fr)` : "1fr", gap: 14 }}>
             {memberships.map(m => (
               <Card key={m.id} hover style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", borderColor: `${m.color || BRAND.border}50` }}>
@@ -1663,6 +1637,7 @@
               </Card>
             ))}
           </div>
+
           {formTier && (
             <ModalShell onClose={() => setFormTier(null)} maxWidth={460}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
@@ -1684,6 +1659,7 @@
                 style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "11px 13px", fontSize: 13, color: BRAND.text, outline: "none", marginBottom: 12 }}>
                 {clubNames.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
+
               {isMinor && (
                 <div style={{ background: `${BRAND.gold}14`, border: `1px solid ${BRAND.gold}45`, borderRadius: 10, padding: 12, marginBottom: 12 }}>
                   <div style={{ fontSize: 11, fontWeight: 700, color: BRAND.goldLight, marginBottom: 8 }}>UNDER-18 PARENTAL / GUARDIAN CONSENT REQUIRED</div>
@@ -1696,6 +1672,7 @@
                   </ConsentBox>
                 </div>
               )}
+
               <ConsentBox checked={privacyConsent} onChange={setPrivacyConsent}>
                 I have read and agree to the{" "}
                 <span onClick={(e) => { e.preventDefault(); setFormTier(null); onOpenPrivacy(); }} style={{ color: BRAND.magentaLight, textDecoration: "underline", fontWeight: 700 }}>
@@ -1703,6 +1680,7 @@
                 </span>{" "}
                 and consent to the processing of my athlete registration data.
               </ConsentBox>
+
               <button onClick={handleEnroll} disabled={sending} style={{ width: "100%", padding: "13px", background: BRAND.magenta, color: "#FFFFFF", border: "none", borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
                 {sending ? "SUBMITTING..." : "SUBMIT REGISTRATION"}
               </button>
@@ -1711,11 +1689,13 @@
         </div>
       );
     };
+
     const AboutAndContact = ({ setSyncStatus, onOpenPrivacy }) => {
       const [form, setForm] = useState({ name: "", email: "", subject: "Club / Player Inquiry", message: "" });
       const [sending, setSending] = useState(false);
       const [sent, setSent] = useState(false);
       const isDesktop = useIsDesktop();
+
       const handleSend = async () => {
         if (!form.name.trim() || !form.email.trim() || !form.message.trim()) {
           return alert("Please complete your name, email, and message.");
@@ -1739,6 +1719,7 @@
           setTimeout(() => setSyncStatus(""), 1500);
         }
       };
+
       return (
         <div>
           <Card style={{ display: "flex", gap: 16, alignItems: "center", marginBottom: 18, borderColor: `${BRAND.magenta}40` }}>
@@ -1749,6 +1730,7 @@
               <div style={{ fontSize: 12, color: BRAND.muted, marginTop: 2 }}>Developing Touch Football across Lebanon — Men, Women, Mixed &amp; Youth Divisions</div>
             </div>
           </Card>
+
           <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "1.1fr 1fr" : "1fr", gap: 16 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               <Card>
@@ -1782,6 +1764,7 @@
                 </button>
               </Card>
             </div>
+
             <Card>
               <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: "#FFFFFF", letterSpacing: "0.06em", marginBottom: 4 }}>SEND A MESSAGE TO LTA</div>
               <div style={{ fontSize: 12, color: BRAND.muted, marginBottom: 14 }}>Questions about joining a club, tournaments, refereeing, or partnerships</div>
@@ -1818,6 +1801,7 @@
         </div>
       );
     };
+
     const PrivacyPolicy = () => (
       <div>
         <Card style={{ display: "flex", gap: 14, alignItems: "center", marginBottom: 18, borderColor: `${BRAND.magenta}40` }}>
@@ -1843,6 +1827,7 @@
         </div>
       </div>
     );
+
     // ─── FULL ADMIN SUITE (PHASE 3) ───────────────────────────────────────────
     const Admin = ({ players, clubs, tournaments, matches, referees, news, highlights, nationalTeam, stats, memberships, onRefresh, setSyncStatus }) => {
       const [adminPass, setAdminPass] = useState(null);
@@ -1854,30 +1839,37 @@
       const [accessLogs, setAccessLogs] = useState([]);
       const [messages, setMessages] = useState([]);
       const isDesktop = useIsDesktop();
+
       // Player state
       const [showAddPlayer, setShowAddPlayer] = useState(false);
       const [newPlayer, setNewPlayer] = useState({ name: "", age: "22", city: "Beirut", gender: "M", division: "Men Open", position: "Middle", club: (clubs[0] && clubs[0].name) || "Beirut Tigers TC", height: "175cm", weight: "72kg" });
       const [editPlayerModal, setEditPlayerModal] = useState(null);
+
       // Tournament & Match state
       const [tournModal, setTournModal] = useState(null);
       const [matchModal, setMatchModal] = useState(null);
+
       // Media / Club state
       const [clubModal, setClubModal] = useState(null);
       const [clubFile, setClubFile] = useState(null);
       const [savingClub, setSavingClub] = useState(false);
       const [uploadingPlayerId, setUploadingPlayerId] = useState(null);
+
       // News state
       const [newsModal, setNewsModal] = useState(null);
       const [newsFile, setNewsFile] = useState(null);
+
       // Squads & Stats & Highlights & Membership state
       const [squadModal, setSquadModal] = useState(null);
       const [statModal, setStatModal] = useState(null);
       const [showAddHighlight, setShowAddHighlight] = useState(false);
       const [newHighlight, setNewHighlight] = useState({ title: "", player: "", tournament: "", type: "tries", views: "1.0K", time: "Today", featured: true });
       const [tierModal, setTierModal] = useState(null);
+
       // Referee state
       const [showAddRef, setShowAddRef] = useState(false);
       const [newRef, setNewRef] = useState({ name: "", level: "Regional", phone: "", email: "" });
+
       const handleAdminLogin = async (e) => {
         if (e) e.preventDefault();
         if (!passInput.trim()) return;
@@ -1899,6 +1891,7 @@
           setAuthLoading(false);
         }
       };
+
       const reloadAdminData = async () => {
         if (!adminPass) return;
         const res = await postAction({ action: "adminAuth", pin: adminPass });
@@ -1908,6 +1901,7 @@
           setMessages(res.messages || []);
         }
       };
+
       if (!adminPass) {
         return (
           <Card style={{ maxWidth: 420, margin: "20px auto", padding: "30px 24px", textAlign: "center", borderColor: `${BRAND.magenta}45` }}>
@@ -1930,6 +1924,7 @@
           </Card>
         );
       }
+
       const pendingRequests = requests.filter(r => r.status === "pending");
       const unreadMessages = messages.filter(m => m.status === "unread");
       const BackBtn = () => (
@@ -1937,6 +1932,7 @@
           <Icon name="chevronLeft" size={15} /> Back to Admin
         </button>
       );
+
       // 1. PLAYERS MANAGER
       if (sub === "players") {
         const handleAddPlayer = async () => {
@@ -1996,6 +1992,7 @@
                 </Card>
               ))}
             </div>
+
             {editPlayerModal && (
               <ModalShell onClose={() => setEditPlayerModal(null)} maxWidth={460}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
@@ -2051,6 +2048,7 @@
                 </button>
               </ModalShell>
             )}
+
             {showAddPlayer && (
               <ModalShell onClose={() => setShowAddPlayer(false)} maxWidth={440}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
@@ -2093,6 +2091,7 @@
           </div>
         );
       }
+
       // 2. TOURNAMENTS & FIXTURES MANAGER
       if (sub === "matches") {
         const handleSaveTournament = async () => {
@@ -2127,6 +2126,7 @@
           const res = await postAction({ action: "deleteMatch", pin: adminPass, id });
           if (res.ok) { setSyncStatus("Deleted"); await onRefresh(); }
         };
+
         return (
           <div>
             <BackBtn />
@@ -2152,6 +2152,7 @@
                 </Card>
               ))}
             </div>
+
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
               <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF" }}>FIXTURES &amp; SCORES ({matches.length})</div>
               <button onClick={() => setMatchModal({
@@ -2183,6 +2184,7 @@
                 </Card>
               ))}
             </div>
+
             {tournModal && (
               <ModalShell onClose={() => setTournModal(null)} maxWidth={440}>
                 <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: "#FFFFFF", marginBottom: 12 }}>{tournModal.id ? "EDIT TOURNAMENT" : "CREATE TOURNAMENT"}</div>
@@ -2209,6 +2211,7 @@
                 <button onClick={handleSaveTournament} style={{ width: "100%", padding: "12px", background: BRAND.leafGreen, color: "#FFFFFF", border: "none", borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>SAVE TOURNAMENT</button>
               </ModalShell>
             )}
+
             {matchModal && (
               <ModalShell onClose={() => setMatchModal(null)} maxWidth={460}>
                 <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: "#FFFFFF", marginBottom: 12 }}>{matchModal.id ? "EDIT MATCH & SCORE" : "SCHEDULE NEW MATCH"}</div>
@@ -2261,6 +2264,7 @@
           </div>
         );
       }
+
       // 3. NEWS & ANNOUNCEMENTS MANAGER
       if (sub === "news") {
         const handleSaveNews = async () => {
@@ -2294,7 +2298,6 @@
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
                     <span style={{ fontSize: 10, color: BRAND.magentaLight, fontWeight: 700 }}>{n.category} · {n.date}</span>
                     <div style={{ display: "flex", gap: 6 }}>
-                      <button onClick={() => copyShareLink({ news: n.id }, () => setSyncStatus("Article Link Copied"))} style={{ background: `${BRAND.leafGreen}18`, border: `1px solid ${BRAND.leafGreen}45`, borderRadius: 6, padding: "4px 8px", color: BRAND.leafLight, fontSize: 11, cursor: "pointer" }}>Copy Link</button>
                       <button onClick={() => { setNewsFile(null); setNewsModal({ ...n }); }} style={{ background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`, borderRadius: 6, padding: "4px 8px", color: BRAND.text, fontSize: 11, cursor: "pointer" }}>Edit</button>
                       <button onClick={() => handleDeleteNews(n.id)} style={{ background: `${BRAND.danger}18`, border: `1px solid ${BRAND.danger}45`, borderRadius: 6, padding: "4px 8px", color: BRAND.danger, fontSize: 11, cursor: "pointer" }}><Icon name="trash" size={12} /></button>
                     </div>
@@ -2327,6 +2330,7 @@
           </div>
         );
       }
+
       // 4. CLUBS & MEDIA
       if (sub === "media") {
         const handleSaveClub = async () => {
@@ -2412,6 +2416,7 @@
           </div>
         );
       }
+
       // 5. NATIONAL SQUADS, STATS, HIGHLIGHTS & MEMBERSHIP TIERS
       if (sub === "content") {
         const handleSaveSquad = async () => {
@@ -2441,6 +2446,7 @@
           const res = await postAction({ action: "saveMembershipTier", pin: adminPass, ...tierModal });
           if (res.ok) { setSyncStatus("Saved"); setTierModal(null); await onRefresh(); }
         };
+
         return (
           <div>
             <BackBtn />
@@ -2455,6 +2461,7 @@
                 </Card>
               ))}
             </div>
+
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
               <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: "#FFFFFF" }}>NATIONAL SQUADS</div>
               <button onClick={() => setSquadModal({ rowIndex: -1, division: "Mixed Open", rank: "World #15", players: 16, nextMatch: "Arab Cup 2026" })} style={{ padding: "7px 12px", background: BRAND.leafGreen, border: "none", borderRadius: 8, color: "#FFFFFF", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>+ Add Squad</button>
@@ -2469,6 +2476,7 @@
                 </Card>
               ))}
             </div>
+
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
               <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: "#FFFFFF" }}>SEASON HIGHLIGHTS ({highlights.length})</div>
               <button onClick={() => setShowAddHighlight(true)} style={{ padding: "7px 12px", background: BRAND.magenta, border: "none", borderRadius: 8, color: "#FFFFFF", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>+ Add Highlight</button>
@@ -2484,6 +2492,7 @@
                 </Card>
               ))}
             </div>
+
             <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: "#FFFFFF", marginBottom: 10 }}>MEMBERSHIP TIERS</div>
             <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(3, 1fr)" : "1fr", gap: 10 }}>
               {memberships.map(m => (
@@ -2494,6 +2503,7 @@
                 </Card>
               ))}
             </div>
+
             {statModal && (
               <ModalShell onClose={() => setStatModal(null)} maxWidth={400}>
                 <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: "#FFFFFF", marginBottom: 12 }}>EDIT KPI STAT</div>
@@ -2503,6 +2513,7 @@
                 <button onClick={handleSaveStat} style={{ width: "100%", padding: "11px", background: BRAND.magenta, color: "#FFFFFF", border: "none", borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>SAVE STAT</button>
               </ModalShell>
             )}
+
             {squadModal && (
               <ModalShell onClose={() => setSquadModal(null)} maxWidth={400}>
                 <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: "#FFFFFF", marginBottom: 12 }}>NATIONAL SQUAD</div>
@@ -2513,6 +2524,7 @@
                 <button onClick={handleSaveSquad} style={{ width: "100%", padding: "11px", background: BRAND.leafGreen, color: "#FFFFFF", border: "none", borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>SAVE SQUAD</button>
               </ModalShell>
             )}
+
             {showAddHighlight && (
               <ModalShell onClose={() => setShowAddHighlight(false)} maxWidth={420}>
                 <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: "#FFFFFF", marginBottom: 12 }}>ADD SEASON HIGHLIGHT</div>
@@ -2525,6 +2537,7 @@
                 <button onClick={handleSaveHighlight} style={{ width: "100%", padding: "11px", background: BRAND.magenta, color: "#FFFFFF", border: "none", borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>PUBLISH HIGHLIGHT</button>
               </ModalShell>
             )}
+
             {tierModal && (
               <ModalShell onClose={() => setTierModal(null)} maxWidth={420}>
                 <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: "#FFFFFF", marginBottom: 12 }}>EDIT MEMBERSHIP TIER</div>
@@ -2541,6 +2554,7 @@
           </div>
         );
       }
+
       // 6. APPROVALS & CONTACT INBOX
       if (sub === "requests") {
         const handleDecision = async (req, decision) => {
@@ -2583,6 +2597,7 @@
                 </Card>
               ))}
             </div>
+
             <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", marginBottom: 12 }}>ABOUT PAGE CONTACT INBOX ({messages.length})</div>
             {messages.length === 0 && <Card><div style={{ fontSize: 13, color: BRAND.muted, textAlign: "center", padding: 18 }}>No contact messages yet.</div></Card>}
             <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(2, 1fr)" : "1fr", gap: 10 }}>
@@ -2603,6 +2618,7 @@
           </div>
         );
       }
+
       // 7. REFEREES & AUDIT LOGS
       if (sub === "referees") {
         const handleAddRef = async () => {
@@ -2644,6 +2660,7 @@
           </div>
         );
       }
+
       if (sub === "logs") {
         return (
           <div>
@@ -2661,6 +2678,7 @@
           </div>
         );
       }
+
       const tiles = [
         { id: "players", icon: "users", title: "Players Manager", desc: `${players.length} athletes · Edit stats, injury, PIN reset`, badge: "CRUD" },
         { id: "matches", icon: "trophy", title: "Tournaments & Fixtures", desc: `${tournaments.length} events · ${matches.length} matches & scores`, badge: "LIVE" },
@@ -2671,6 +2689,7 @@
         { id: "referees", icon: "whistle", title: "Referees", desc: `${referees.length} certified officials`, badge: "REFS" },
         { id: "logs", icon: "shield", title: "Security & Audit Log", desc: `${accessLogs.length} access & PIN events`, badge: "AUDIT" }
       ];
+
       return (
         <div>
           <Card style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 18, borderColor: `${BRAND.leafGreen}45` }}>
@@ -2702,48 +2721,28 @@
         </div>
       );
     };
+
     // ─── APP SHELL ────────────────────────────────────────────────────────────
     function App() {
-      const initialParams = useMemo(() => getUrlSearchParams(), []);
-      const validPages = ["home", "players", "clubs", "tournaments", "news", "highlights", "membership", "about", "privacy", "admin"];
-      const initialPageParam = initialParams.get("page");
-      const initialScreen = initialParams.get("news")
-        ? "news"
-        : (initialParams.get("tournament") || initialParams.get("match"))
-          ? "tournaments"
-          : (initialPageParam && validPages.includes(initialPageParam))
-            ? initialPageParam
-            : "home";
-      const [screen, setScreen] = useState(initialScreen);
+      const [screen, setScreen] = useState("home");
       const [selectedPlayer, setSelectedPlayer] = useState(null);
-      const [pendingPlayerId, setPendingPlayerId] = useState(initialParams.get("player"));
-      const [deepNewsId, setDeepNewsId] = useState(initialParams.get("news"));
-      const [deepTournamentId, setDeepTournamentId] = useState(initialParams.get("tournament"));
-      const [deepMatchId, setDeepMatchId] = useState(initialParams.get("match"));
       const [clubFilterForPlayers, setClubFilterForPlayers] = useState("all");
       const [syncStatus, setSyncStatus] = useState("");
       const [loading, setLoading] = useState(true);
       const isDesktop = useIsDesktop();
+
       const [data, setData] = useState({ players: [], clubs: [], tournaments: [], matches: [], referees: [], highlights: [], nationalTeam: [], memberships: [], stats: [], news: [] });
-      const applyDeepPlayer = (playersList) => {
-        if (!pendingPlayerId || !playersList || !playersList.length) return;
-        const found = playersList.find(p => String(p.id) === String(pendingPlayerId) || String(p.memberId) === String(pendingPlayerId));
-        if (found) {
-          setSelectedPlayer(found);
-          setScreen("players");
-          setPendingPlayerId(null);
-        }
-      };
+
       const loadAllData = async () => {
         try {
           const cached = localStorage.getItem(CACHE_KEY);
           if (cached) {
             const parsed = JSON.parse(cached);
             setData(parsed);
-            applyDeepPlayer(parsed.players);
             setLoading(false);
           }
         } catch (e) {}
+
         try {
           const res = await fetch(APPS_SCRIPT_URL);
           const json = await res.json();
@@ -2761,28 +2760,25 @@
               news: json.news || []
             };
             setData(fresh);
-            applyDeepPlayer(fresh.players);
             try { localStorage.setItem(CACHE_KEY, JSON.stringify(fresh)); } catch (e) {}
             setSelectedPlayer(prev => prev ? (fresh.players.find(p => String(p.id) === String(prev.id)) || prev) : null);
           }
         } catch (err) { console.error("LTA sync error:", err); }
         finally { setLoading(false); setTimeout(() => setSyncStatus(""), 1500); }
       };
+
       useEffect(() => { loadAllData(); }, []);
-      useEffect(() => {
-        if (syncStatus === "Link Copied" || syncStatus === "Article Link Copied" || syncStatus === "News Page Copied" || syncStatus === "Page Link Copied") {
-          const t = setTimeout(() => setSyncStatus(""), 2000);
-          return () => clearTimeout(t);
-        }
-      }, [syncStatus]);
+
       const handlePhotoUpdated = (playerId, newPhotoUrl) => {
         setData(prev => ({ ...prev, players: prev.players.map(p => String(p.id) === String(playerId) ? { ...p, photoUrl: newPhotoUrl } : p) }));
         setSelectedPlayer(prev => prev && String(prev.id) === String(playerId) ? { ...prev, photoUrl: newPhotoUrl } : prev);
       };
+
       const clubNames = useMemo(() => {
         const list = [...new Set([...data.clubs.map(c => c.name), ...data.players.map(p => p.club).filter(Boolean)])];
         return list.length ? list : FALLBACK_CLUBS;
       }, [data.clubs, data.players]);
+
       const navItems = [
         { id: "home", icon: "home", label: "Home" },
         { id: "players", icon: "users", label: "Players" },
@@ -2793,45 +2789,26 @@
         { id: "about", icon: "info", label: "About" },
         { id: "admin", icon: "settings", label: "Admin" }
       ];
+
       const pageTitles = {
         home: "Lebanon Touch Association", players: "Registered Athletes", clubs: "Affiliated Clubs",
         tournaments: "Competitions, Fixtures & Standings", news: "News & Announcements", highlights: "Season Highlights",
         membership: "Membership & Registration", about: "About & Contact LTA",
         privacy: "Privacy & Data Protection Policy", admin: "Association Admin Portal"
       };
+
       const navigateTo = (id) => {
         if (id === "players") setClubFilterForPlayers("all");
         setSelectedPlayer(null);
-        setDeepNewsId(null);
-        setDeepTournamentId(null);
-        setDeepMatchId(null);
         setScreen(id);
-        syncBrowserUrl({ page: id });
       };
-      const handleSelectPlayer = (playerObj) => {
-        setSelectedPlayer(playerObj);
-        if (playerObj) syncBrowserUrl({ player: playerObj.id });
-        else syncBrowserUrl({ page: screen });
-      };
-      const handleOpenNewsArticle = (articleId) => {
-        setSelectedPlayer(null);
-        setDeepNewsId(articleId);
-        setScreen("news");
-        syncBrowserUrl({ news: articleId });
-      };
+
       const handleSelectClubPlayers = (clubName) => {
         setClubFilterForPlayers(clubName);
         setSelectedPlayer(null);
         setScreen("players");
-        syncBrowserUrl({ page: "players" });
       };
-      const getCurrentShareParams = () => {
-        if (selectedPlayer) return { player: selectedPlayer.id };
-        if (screen === "news" && deepNewsId) return { news: deepNewsId };
-        if (screen === "tournaments" && deepTournamentId) return { tournament: deepTournamentId };
-        if (screen === "tournaments" && deepMatchId) return { match: deepMatchId };
-        return { page: screen };
-      };
+
       return (
         <div style={{ minHeight: "100vh", background: BRAND.bg, color: BRAND.text, display: "flex", flexDirection: isDesktop ? "row" : "column" }}>
           {isDesktop && (
@@ -2870,6 +2847,7 @@
               </div>
             </aside>
           )}
+
           <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
             <header style={{
               background: "rgba(19, 25, 34, 0.92)", backdropFilter: "blur(10px)", borderBottom: `1px solid ${BRAND.border}`,
@@ -2878,54 +2856,47 @@
               <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
                 {!isDesktop && <LTLogo size={38} />}
                 {selectedPlayer ? (
-                  <button onClick={() => handleSelectPlayer(null)} style={{ display: "inline-flex", alignItems: "center", gap: 6, background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`, borderRadius: 8, padding: "6px 11px", color: BRAND.text, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
+                  <button onClick={() => setSelectedPlayer(null)} style={{ display: "inline-flex", alignItems: "center", gap: 6, background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`, borderRadius: 8, padding: "6px 11px", color: BRAND.text, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
                     <Icon name="chevronLeft" size={14} /> Back
                   </button>
                 ) : (
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: isDesktop ? 21 : 17, color: "#FFFFFF", letterSpacing: "0.06em", lineHeight: 1.05, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                      {isDesktop ? pageTitles[screen] : "LEBANON TOUCH"}
+                    <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: isDesktop ? 22 : 17, color: "#FFFFFF", letterSpacing: "0.07em", lineHeight: 1.1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      {pageTitles[screen]}
                     </div>
-                    {!isDesktop && <div style={{ fontSize: 10, color: BRAND.magentaLight, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase" }}>{pageTitles[screen]}</div>}
+                    {!isDesktop && <div style={{ fontSize: 9, color: BRAND.magentaLight, fontWeight: 700, letterSpacing: "0.14em" }}>LTA PORTAL · 2026</div>}
                   </div>
                 )}
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-                {!isDesktop && <SocialIconsBar size={14} compact />}
-                {syncStatus && <span style={{ fontSize: 10, fontWeight: 700, color: BRAND.leafLight, background: `${BRAND.leafGreen}20`, border: `1px solid ${BRAND.leafGreen}40`, borderRadius: 6, padding: "4px 8px" }}>{syncStatus}</span>}
-                <button onClick={() => copyShareLink(getCurrentShareParams(), () => setSyncStatus("Page Link Copied"))} title="Copy Direct Link to Current Page" style={{
-                  display: "inline-flex", alignItems: "center", gap: 5, background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`,
-                  borderRadius: 8, padding: "6px 10px", color: BRAND.text, fontSize: 11, fontWeight: 600, cursor: "pointer"
-                }}>
-                  <Icon name="share" size={13} />
-                </button>
-                <button onClick={loadAllData} title="Refresh Live Data" style={{
-                  display: "inline-flex", alignItems: "center", gap: 5, background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`,
-                  borderRadius: 8, padding: "6px 10px", color: BRAND.text, fontSize: 11, fontWeight: 600, cursor: "pointer"
-                }}>
-                  <Icon name="refresh" size={13} /> {isDesktop && "Refresh"}
+                {syncStatus && <span style={{ fontSize: 11, color: BRAND.goldLight, fontWeight: 600 }}>{syncStatus}</span>}
+                <button onClick={() => { setSyncStatus("Syncing..."); loadAllData(); }} title="Sync latest data"
+                  style={{ display: "inline-flex", alignItems: "center", gap: 5, background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`, borderRadius: 8, padding: "6px 10px", color: BRAND.text, fontSize: 11, fontWeight: 600, cursor: "pointer" }}>
+                  <Icon name="refresh" size={13} color={BRAND.leafLight} />
+                  {isDesktop && <span>Live Sync</span>}
                 </button>
               </div>
             </header>
-            <main style={{ flex: 1, width: "100%", maxWidth: 1120, margin: "0 auto", padding: isDesktop ? "24px 28px 44px" : "16px 14px 96px" }}>
+
+            <main style={{ flex: 1, width: "100%", maxWidth: 1120, margin: "0 auto", padding: isDesktop ? "24px 28px 40px" : "16px 14px 100px" }}>
               {loading && data.players.length === 0 ? (
-                <div style={{ padding: "80px 20px", textAlign: "center" }}>
-                  <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}><LTLogo size={68} /></div>
-                  <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, letterSpacing: "0.08em", color: "#FFFFFF" }}>LOADING LTA PORTAL...</div>
-                  <div style={{ fontSize: 12, color: BRAND.muted, marginTop: 4 }}>Connecting to Lebanon Touch Association live database</div>
+                <div style={{ textAlign: "center", padding: "70px 20px" }}>
+                  <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}><LTLogo size={64} /></div>
+                  <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", letterSpacing: "0.08em" }}>SYNCING LEBANON TOUCH ASSOCIATION...</div>
+                  <div style={{ fontSize: 12, color: BRAND.muted, marginTop: 4 }}>Connecting to Official Google Sheets Registry</div>
                 </div>
               ) : selectedPlayer ? (
                 <PlayerDetail player={selectedPlayer} clubs={data.clubs} clubNames={clubNames} onPhotoUpdated={handlePhotoUpdated} setSyncStatus={setSyncStatus} />
               ) : screen === "home" ? (
-                <Dashboard setScreen={navigateTo} setSelectedPlayer={handleSelectPlayer} onOpenNewsArticle={handleOpenNewsArticle} players={data.players} tournaments={data.tournaments} highlights={data.highlights} nationalTeam={data.nationalTeam} stats={data.stats} news={data.news} />
+                <Dashboard setScreen={navigateTo} setSelectedPlayer={setSelectedPlayer} players={data.players} tournaments={data.tournaments} highlights={data.highlights} nationalTeam={data.nationalTeam} stats={data.stats} news={data.news} />
               ) : screen === "players" ? (
-                <Players players={data.players} clubs={data.clubs} initialClub={clubFilterForPlayers} setSelectedPlayer={handleSelectPlayer} />
+                <Players players={data.players} clubs={data.clubs} initialClub={clubFilterForPlayers} setSelectedPlayer={setSelectedPlayer} />
               ) : screen === "clubs" ? (
                 <Clubs clubs={data.clubs} players={data.players} onSelectClubPlayers={handleSelectClubPlayers} />
               ) : screen === "tournaments" ? (
-                <Tournaments tournaments={data.tournaments} matches={data.matches} clubs={data.clubs} initialTournamentId={deepTournamentId} highlightedMatchId={deepMatchId} setSyncStatus={setSyncStatus} />
+                <Tournaments tournaments={data.tournaments} matches={data.matches} clubs={data.clubs} />
               ) : screen === "news" ? (
-                <News news={data.news} initialArticleId={deepNewsId} onArticleChange={setDeepNewsId} setSyncStatus={setSyncStatus} />
+                <News news={data.news} />
               ) : screen === "highlights" ? (
                 <Highlights highlights={data.highlights} />
               ) : screen === "membership" ? (
@@ -2934,33 +2905,39 @@
                 <AboutAndContact setSyncStatus={setSyncStatus} onOpenPrivacy={() => navigateTo("privacy")} />
               ) : screen === "privacy" ? (
                 <PrivacyPolicy />
-              ) : screen === "admin" ? (
+              ) : (
                 <Admin players={data.players} clubs={data.clubs} tournaments={data.tournaments} matches={data.matches} referees={data.referees} news={data.news} highlights={data.highlights} nationalTeam={data.nationalTeam} stats={data.stats} memberships={data.memberships} onRefresh={loadAllData} setSyncStatus={setSyncStatus} />
-              ) : null}
-              <footer style={{ marginTop: 36, paddingTop: 18, borderTop: `1px solid ${BRAND.border}`, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, fontSize: 11, color: BRAND.dim }}>
-                <div>© 2026 Lebanon Touch Association (LTA) · Federation of International Touch Member</div>
-                <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                  <SocialIconsBar size={14} compact />
-                  <span onClick={() => navigateTo("about")} style={{ color: BRAND.muted, cursor: "pointer", textDecoration: "underline" }}>Contact</span>
-                  <span onClick={() => navigateTo("privacy")} style={{ color: BRAND.muted, cursor: "pointer", textDecoration: "underline" }}>Privacy Policy</span>
+              )}
+
+              {!isDesktop && (
+                <div style={{ marginTop: 28, paddingTop: 16, borderTop: `1px solid ${BRAND.border}`, display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
+                  <SocialIconsBar size={16} />
+                  <div style={{ fontSize: 11, color: BRAND.dim }}>
+                    Lebanon Touch Association ·{" "}
+                    <span onClick={() => navigateTo("privacy")} style={{ color: BRAND.muted, textDecoration: "underline", cursor: "pointer" }}>
+                      Privacy Policy
+                    </span>
+                  </div>
                 </div>
-              </footer>
+              )}
             </main>
           </div>
+
           {!isDesktop && (
             <nav className="no-scroll" style={{
-              position: "fixed", bottom: 0, left: 0, right: 0, zIndex: 50, overflowX: "auto",
-              background: "rgba(19, 25, 34, 0.96)", backdropFilter: "blur(12px)", borderTop: `1px solid ${BRAND.border}`,
-              display: "flex", justifyContent: "space-around", padding: "7px 4px 11px"
+              position: "fixed", bottom: 0, left: 0, right: 0, background: "rgba(19, 25, 34, 0.96)", backdropFilter: "blur(12px)",
+              borderTop: `1px solid ${BRAND.border}`, display: "flex", overflowX: "auto", padding: "6px 6px 10px", zIndex: 50
             }}>
               {navItems.map(item => {
                 const active = screen === item.id && !selectedPlayer;
                 return (
                   <button key={item.id} onClick={() => navigateTo(item.id)} style={{
-                    background: "none", border: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 3, cursor: "pointer", padding: "2px 6px", flexShrink: 0
+                    flex: "1 0 54px", background: "none", border: "none", cursor: "pointer",
+                    display: "flex", flexDirection: "column", alignItems: "center", gap: 3, padding: "4px 2px",
+                    color: active ? BRAND.magentaLight : BRAND.dim
                   }}>
-                    <Icon name={item.icon} size={18} color={active ? BRAND.magentaLight : BRAND.dim} />
-                    <span style={{ fontSize: 9, fontWeight: active ? 700 : 500, color: active ? "#FFFFFF" : BRAND.dim }}>{item.label}</span>
+                    <Icon name={item.icon} size={17} color={active ? BRAND.magentaLight : BRAND.dim} />
+                    <span style={{ fontSize: 9, fontWeight: active ? 700 : 500, letterSpacing: "0.02em" }}>{item.label}</span>
                   </button>
                 );
               })}
@@ -2969,7 +2946,9 @@
         </div>
       );
     }
-    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
   </script>
 </body>
 </html>
