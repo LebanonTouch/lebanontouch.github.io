@@ -1619,8 +1619,10 @@
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14 }}>
                     <div><div style={{ fontSize: 16, fontWeight: 700, color: "#FFFFFF" }}>{m.type}</div><div style={{ fontSize: 11, color: BRAND.muted, marginTop: 2 }}>Annual LTA License</div></div>
                     <div style={{ textAlign: "right" }}>
-                      <div className="tabular" style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: m.color || BRAND.magentaLight }}>{Number(m.price || 0).toLocaleString()} L.L.</div>
-                      <div style={{ fontSize: 10, color: BRAND.dim }}>{m.curr}/year</div>
+                      <div className="tabular" style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: m.color || BRAND.magentaLight }}>
+  {m.curr === 'USD' ? `$${Number(m.price || 0).toLocaleString()}` : `${Number(m.price || 0).toLocaleString()} ${m.curr}`}
+</div>
+<div style={{ fontSize: 10, color: BRAND.dim }}>{m.curr}/year</div>
                     </div>
                   </div>
                   <div style={{ borderTop: `1px solid ${BRAND.border}`, paddingTop: 12, marginBottom: 16 }}>
