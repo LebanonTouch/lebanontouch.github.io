@@ -44,7 +44,6 @@
       background: rgba(255, 20, 147, 0.6);
     }
   </style>
-  <!-- React 18 & Babel Standalone for direct browser execution -->
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
@@ -52,7 +51,2578 @@
 <body class="bg-slate-950 text-slate-100 antialiased selection:bg-[#FF1493] selection:text-white">
   <div id="root"></div>
 
-  <!-- Application Script -->
-  <script type="text/babel" src="./app.js"></script>
+  <script type="text/babel">
+const { useState } = React;
+
+// ==========================================
+// 1. INITIAL DATA
+// ==========================================
+const INITIAL_CLUBS = [
+  {
+    id: 'club-cedars',
+    name: 'Beirut Cedars Touch RFC',
+    shortName: 'Cedars',
+    city: 'Beirut',
+    founded: 2016,
+    category: 'Club',
+    primaryColor: '#FF1493',
+    badgeText: 'BCD',
+    captain: 'Karim Haddad',
+    homeGround: 'Fouad Chehab Stadium Pitch B, Jounieh',
+    trainingDays: 'Tue & Thu • 19:30 – 21:30',
+    description:
+      'Founding powerhouse of Lebanese Touch rugby, renowned for high-tempo middle-lane rucking and quick-ball transitions.',
+    wins: 11,
+    draws: 1,
+    losses: 2,
+    triesFor: 94,
+    triesAgainst: 41,
+    points: 34,
+  },
+  {
+    id: 'club-phoenicians',
+    name: 'Byblos Phoenicians',
+    shortName: 'Phoenicians',
+    city: 'Byblos (Jbeil)',
+    founded: 2018,
+    category: 'Club',
+    primaryColor: '#EC4899',
+    badgeText: 'BYB',
+    captain: 'Nadia Khoury',
+    homeGround: 'Byblos Municipal Turf',
+    trainingDays: 'Mon & Wed • 19:00 – 21:00',
+    description:
+      'Coastal speedsters with the strongest Mixed and Women’s wings in the Mediterranean circuit.',
+    wins: 10,
+    draws: 1,
+    losses: 3,
+    triesFor: 88,
+    triesAgainst: 46,
+    points: 31,
+  },
+  {
+    id: 'club-mountain-lions',
+    name: 'Chouf Mountain Lions',
+    shortName: 'Mountain Lions',
+    city: 'Baakline / Chouf',
+    founded: 2019,
+    category: 'Club',
+    primaryColor: '#F43F5E',
+    badgeText: 'CML',
+    captain: 'Tarek Joumblatt',
+    homeGround: 'Chouf Regional Sports Complex',
+    trainingDays: 'Wed & Fri • 18:30 – 20:30',
+    description:
+      'Disciplined defensive line-speed specialists dominating shut-down sets inside the 7-meter zone.',
+    wins: 8,
+    draws: 2,
+    losses: 4,
+    triesFor: 72,
+    triesAgainst: 52,
+    points: 26,
+  },
+  {
+    id: 'club-tyre-titans',
+    name: 'Tyre Southern Titans',
+    shortName: 'Tyre Titans',
+    city: 'Tyre (Sour)',
+    founded: 2020,
+    category: 'Club',
+    primaryColor: '#DB2777',
+    badgeText: 'TYR',
+    captain: 'Ali Bazzi',
+    homeGround: 'Sour Coastal Athletic Field',
+    trainingDays: 'Tue & Sat • 18:00 – 20:00',
+    description:
+      'Fast-rising southern club producing dynamic youth links and agile step-and-dive finishers.',
+    wins: 7,
+    draws: 0,
+    losses: 7,
+    triesFor: 65,
+    triesAgainst: 68,
+    points: 21,
+  },
+  {
+    id: 'club-batroun-waves',
+    name: 'Batroun Coastal Waves',
+    shortName: 'Batroun Waves',
+    city: 'Batroun',
+    founded: 2021,
+    category: 'Club',
+    primaryColor: '#FF69B4',
+    badgeText: 'BTW',
+    captain: 'Maya Saab',
+    homeGround: 'Batroun North Arena',
+    trainingDays: 'Mon & Thu • 19:00 – 21:00',
+    description:
+      'Beach-to-turf Touch pioneers hosting the annual Mediterranean Summer 6s Invitational.',
+    wins: 5,
+    draws: 1,
+    losses: 8,
+    triesFor: 54,
+    triesAgainst: 73,
+    points: 16,
+  },
+  {
+    id: 'club-zahle-stags',
+    name: 'Zahle Bekaa Stags',
+    shortName: 'Bekaa Stags',
+    city: 'Zahle',
+    founded: 2022,
+    category: 'Club',
+    primaryColor: '#BE185D',
+    badgeText: 'ZBS',
+    captain: 'Rami Maalouf',
+    homeGround: 'Zahle Olympic Park Pitch 2',
+    trainingDays: 'Tue & Fri • 19:00 – 21:00',
+    description:
+      'High-endurance Bekaa Valley squad known for relentless second-half fitness and long-ball sweeps.',
+    wins: 3,
+    draws: 1,
+    losses: 10,
+    triesFor: 42,
+    triesAgainst: 85,
+    points: 10,
+  },
+  {
+    id: 'club-series-allstars',
+    name: 'Beirut Exhibition Select',
+    shortName: 'Exhibition Select',
+    city: 'Beirut / National',
+    founded: 2023,
+    category: 'Exhibition',
+    primaryColor: '#E11D48',
+    badgeText: 'BES',
+    captain: 'Ziad Karam',
+    homeGround: 'Jamhour Athletics Turf',
+    trainingDays: 'Monthly Showcase Camps',
+    description:
+      'Invitational exhibition squad showcasing emerging regional talent and cross-club combinations.',
+    wins: 4,
+    draws: 0,
+    losses: 2,
+    triesFor: 38,
+    triesAgainst: 27,
+    points: 12,
+  },
+];
+
+const INITIAL_PLAYERS = [
+  {
+    id: 'p-1',
+    name: 'Karim Haddad',
+    jerseyNumber: 7,
+    clubId: 'club-cedars',
+    division: "Men's",
+    position: 'Middle',
+    caps: 38,
+    tries: 29,
+    assists: 44,
+    mvpAwards: 9,
+    nationalSquad: true,
+    bio: 'Lebanon National Men’s Captain and FIT World Cup veteran playmaker.',
+  },
+  {
+    id: 'p-2',
+    name: 'Nadia Khoury',
+    jerseyNumber: 10,
+    clubId: 'club-phoenicians',
+    division: "Women's",
+    position: 'Link',
+    caps: 34,
+    tries: 36,
+    assists: 31,
+    mvpAwards: 11,
+    nationalSquad: true,
+    bio: 'Leading try-scorer in the 2025/26 LTA Championship with blistering acceleration.',
+  },
+  {
+    id: 'p-3',
+    name: 'Tarek Joumblatt',
+    jerseyNumber: 4,
+    clubId: 'club-mountain-lions',
+    division: 'Mixed',
+    position: 'Middle',
+    caps: 27,
+    tries: 18,
+    assists: 26,
+    mvpAwards: 5,
+    nationalSquad: true,
+    bio: 'Defensive organizer and Mixed Open vice-captain.',
+  },
+  {
+    id: 'p-4',
+    name: 'Sara El-Hage',
+    jerseyNumber: 12,
+    clubId: 'club-cedars',
+    division: 'Mixed',
+    position: 'Wing',
+    caps: 22,
+    tries: 31,
+    assists: 14,
+    mvpAwards: 6,
+    nationalSquad: true,
+    bio: 'Clinical corner finisher with an 84% dive-try conversion rate.',
+  },
+  {
+    id: 'p-5',
+    name: 'Ali Bazzi',
+    jerseyNumber: 9,
+    clubId: 'club-tyre-titans',
+    division: "Men's",
+    position: 'Link',
+    caps: 19,
+    tries: 21,
+    assists: 23,
+    mvpAwards: 4,
+    nationalSquad: true,
+    bio: 'Explosive left-to-right scoop specialist and Tyre Southern Titans skipper.',
+  },
+  {
+    id: 'p-6',
+    name: 'Maya Saab',
+    jerseyNumber: 6,
+    clubId: 'club-batroun-waves',
+    division: "Women's",
+    position: 'Middle',
+    caps: 25,
+    tries: 16,
+    assists: 29,
+    mvpAwards: 5,
+    nationalSquad: true,
+    bio: 'High-IQ ruck controller and national youth development coach.',
+  },
+  {
+    id: 'p-7',
+    name: 'Rami Maalouf',
+    jerseyNumber: 11,
+    clubId: 'club-zahle-stags',
+    division: "Men's",
+    position: 'Wing',
+    caps: 14,
+    tries: 19,
+    assists: 9,
+    mvpAwards: 3,
+    nationalSquad: false,
+    bio: 'Top speedster from the Bekaa Valley and 2025 Rookie of the Year.',
+  },
+  {
+    id: 'p-8',
+    name: 'Yasmine Nassar',
+    jerseyNumber: 8,
+    clubId: 'club-phoenicians',
+    division: 'Mixed',
+    position: 'Link',
+    caps: 29,
+    tries: 24,
+    assists: 33,
+    mvpAwards: 7,
+    nationalSquad: true,
+    bio: 'Dual-division threat renowned for wrap plays and long-cut passes.',
+  },
+  {
+    id: 'p-9',
+    name: 'Jad Chahine',
+    jerseyNumber: 3,
+    clubId: 'club-cedars',
+    division: "Men's",
+    position: 'Player / Coach',
+    caps: 41,
+    tries: 15,
+    assists: 39,
+    mvpAwards: 8,
+    nationalSquad: true,
+    bio: 'FIT Level 2 accredited coach and veteran Cedars strategist.',
+  },
+  {
+    id: 'p-10',
+    name: 'Leila Mansour',
+    jerseyNumber: 14,
+    clubId: 'club-mountain-lions',
+    division: "Women's",
+    position: 'Wing',
+    caps: 16,
+    tries: 20,
+    assists: 11,
+    mvpAwards: 3,
+    nationalSquad: false,
+    bio: 'Agile touchline finisher spearheading Chouf’s women’s division.',
+  },
+];
+
+const INITIAL_TOURNAMENTS = [
+  {
+    id: 'tour-nat-champ-2026',
+    title: 'LTA National Championship 2026',
+    subtitle: 'Premier Domestic Club League • Spring Split',
+    dateRange: 'Mar 14 – May 30, 2026',
+    location: 'Jounieh & Byblos',
+    status: 'Active',
+    level: 'National',
+    divisions: ["Men's", "Women's", 'Mixed'],
+    teamsCount: 6,
+    prizeOrNotes: 'Official FIT Ranking Points • National Squad Selection',
+  },
+  {
+    id: 'tour-med-cup-2026',
+    title: 'Mediterranean Touch Cup 2026',
+    subtitle: 'FIT Sanctioned Regional International',
+    dateRange: 'Jul 10 – Jul 12, 2026',
+    location: 'Batroun Coastal Arena',
+    status: 'Upcoming',
+    level: 'International',
+    divisions: ["Men's", "Women's", 'Mixed'],
+    teamsCount: 16,
+    prizeOrNotes: 'Hosting Lebanon, France, UAE, Cyprus & Jordan',
+  },
+  {
+    id: 'tour-beirut-series-2026',
+    title: 'Lebanon Exhibition Cup',
+    subtitle: 'Cross-Club Showcase & Development',
+    dateRange: 'Aug 22 – Aug 23, 2026',
+    location: 'Jamhour Athletics Turf',
+    status: 'Upcoming',
+    level: 'Exhibition',
+    divisions: ['Mixed', "Women's"],
+    teamsCount: 8,
+    prizeOrNotes: 'Exhibition format featuring regional select rosters',
+  },
+  {
+    id: 'tour-autumn-2025',
+    title: 'Cedar Autumn Invitational 2025',
+    subtitle: 'Season Opening Cup',
+    dateRange: 'Oct 18 – Nov 15, 2025',
+    location: 'Beirut Municipal Stadium',
+    status: 'Completed',
+    level: 'National',
+    divisions: ["Men's", 'Mixed'],
+    teamsCount: 6,
+    prizeOrNotes: 'Champions: Beirut Cedars Touch RFC',
+  },
+];
+
+const INITIAL_MATCHES = [
+  {
+    id: 'm-101',
+    tournamentId: 'tour-nat-champ-2026',
+    round: 'Round 7',
+    division: 'Mixed',
+    homeClubId: 'club-cedars',
+    awayClubId: 'club-phoenicians',
+    homeScore: 8,
+    awayScore: 7,
+    status: 'Live',
+    minute: "34'",
+    date: '2026-04-18',
+    time: '19:30',
+    field: 'Field 1 — Jounieh',
+    referee: 'Wassim Salameh (FIT L3)',
+    highlights: 'Nadia Khoury hat-trick; Karim Haddad late dive equaliser.',
+  },
+  {
+    id: 'm-102',
+    tournamentId: 'tour-nat-champ-2026',
+    round: 'Round 7',
+    division: "Men's",
+    homeClubId: 'club-mountain-lions',
+    awayClubId: 'club-tyre-titans',
+    homeScore: 6,
+    awayScore: 6,
+    status: 'Live',
+    minute: "28'",
+    date: '2026-04-18',
+    time: '20:15',
+    field: 'Field 2 — Jounieh',
+    referee: 'Rana Abi-Nader (FIT L2)',
+  },
+  {
+    id: 'm-103',
+    tournamentId: 'tour-nat-champ-2026',
+    round: 'Round 6',
+    division: "Women's",
+    homeClubId: 'club-phoenicians',
+    awayClubId: 'club-batroun-waves',
+    homeScore: 11,
+    awayScore: 5,
+    status: 'Final',
+    date: '2026-04-11',
+    time: '18:00',
+    field: 'Byblos Turf',
+    referee: 'Wassim Salameh (FIT L3)',
+    highlights: 'Phoenicians dominated second half 6-1.',
+  },
+  {
+    id: 'm-104',
+    tournamentId: 'tour-nat-champ-2026',
+    round: 'Round 6',
+    division: "Men's",
+    homeClubId: 'club-cedars',
+    awayClubId: 'club-zahle-stags',
+    homeScore: 13,
+    awayScore: 4,
+    status: 'Final',
+    date: '2026-04-11',
+    time: '19:00',
+    field: 'Byblos Turf',
+    referee: 'Georges Karam (FIT L2)',
+  },
+  {
+    id: 'm-105',
+    tournamentId: 'tour-nat-champ-2026',
+    round: 'Round 8',
+    division: 'Mixed',
+    homeClubId: 'club-tyre-titans',
+    awayClubId: 'club-batroun-waves',
+    homeScore: 0,
+    awayScore: 0,
+    status: 'Scheduled',
+    date: '2026-04-25',
+    time: '17:30',
+    field: 'Sour Coastal Field',
+    referee: 'Rana Abi-Nader (FIT L2)',
+  },
+  {
+    id: 'm-106',
+    tournamentId: 'tour-nat-champ-2026',
+    round: 'Round 8',
+    division: "Women's",
+    homeClubId: 'club-cedars',
+    awayClubId: 'club-mountain-lions',
+    homeScore: 0,
+    awayScore: 0,
+    status: 'Scheduled',
+    date: '2026-04-25',
+    time: '18:30',
+    field: 'Jounieh Pitch B',
+    referee: 'Wassim Salameh (FIT L3)',
+  },
+  {
+    id: 'm-107',
+    tournamentId: 'tour-beirut-series-2026',
+    round: 'Showcase Match 1',
+    division: 'Mixed',
+    homeClubId: 'club-series-allstars',
+    awayClubId: 'club-cedars',
+    homeScore: 0,
+    awayScore: 0,
+    status: 'Scheduled',
+    date: '2026-08-22',
+    time: '18:00',
+    field: 'Jamhour Athletics Turf',
+    referee: 'Wassim Salameh (FIT L3)',
+  },
+  {
+    id: 'm-108',
+    tournamentId: 'tour-autumn-2025',
+    round: 'Grand Final',
+    division: 'Mixed',
+    homeClubId: 'club-cedars',
+    awayClubId: 'club-phoenicians',
+    homeScore: 9,
+    awayScore: 8,
+    status: 'Final',
+    date: '2025-11-15',
+    time: '20:00',
+    field: 'Beirut Municipal Stadium',
+    referee: 'Wassim Salameh (FIT L3)',
+    highlights: 'Drop-off golden try thriller won by Beirut Cedars.',
+  },
+];
+
+const INITIAL_NEWS = [
+  {
+    id: 'news-1',
+    title: 'Lebanon National Training Squad Named Ahead of Mediterranean Touch Cup',
+    category: 'National Team',
+    date: 'April 15, 2026',
+    readTime: '3 min read',
+    excerpt:
+      'High-Performance Director Jad Chahine has announced a 36-player extended squad across Men’s, Women’s, and Mixed Open divisions.',
+    content:
+      'Following six intense rounds of the LTA National Championship, the Lebanon Touch Association selection committee has unveiled the 36-athlete training squad preparing for July’s Mediterranean Touch Cup in Batroun. Players from all six domestic clubs earned call-ups, highlighting the rapid geographic expansion of Touch across Lebanon from Tyre to Batroun and Zahle.',
+  },
+  {
+    id: 'news-2',
+    title: 'FIT Referee Level 1 & Level 2 Certification Clinic Coming to Beirut',
+    category: 'Development',
+    date: 'April 9, 2026',
+    readTime: '2 min read',
+    excerpt:
+      'Aspiring match officials can now register for the upcoming Federation of International Touch accredited weekend course.',
+    content:
+      'In partnership with the Federation of International Touch (FIT), LTA is hosting an accredited Level 1 & Level 2 Referee Workshop on May 9–10 at Fouad Chehab Stadium. All new participants receive an official LTA referee jersey, whistle kit, and mentored field appointments during the spring finals.',
+  },
+  {
+    id: 'news-3',
+    title: 'University & Youth Touch Expansion Reaches 14 Campuses Nationwide',
+    category: 'Domestic League',
+    date: 'March 28, 2026',
+    readTime: '4 min read',
+    excerpt:
+      'Over 420 student-athletes participated in the Spring University Touch Blitz in Beirut and Byblos.',
+    content:
+      'Grassroots Touch continues to surge across Lebanese universities and secondary schools. Weekly beginner-friendly pick-up sessions are now open every Friday evening in Beirut, Jounieh, Byblos, and Tyre with zero prior rugby experience required.',
+  },
+  {
+    id: 'news-4',
+    title: 'Lebanon Confirmed as Full FIT Member Nation Delegate for 2026 Congress',
+    category: 'FIT International',
+    date: 'March 12, 2026',
+    readTime: '3 min read',
+    excerpt:
+      'LTA strengthens international pathways and regional tournament hosting rights within the Federation of International Touch.',
+    content:
+      'As an official Member Nation of the Federation of International Touch (FIT), the Lebanon Touch Association will represent the Levant region at the 2026 FIT General Assembly, advancing cross-border fixtures and high-performance coaching exchanges.',
+  },
+];
+
+// ==========================================
+// 2. PAGE METADATA & NAVIGATION CONFIG
+// ==========================================
+const PAGE_META = {
+  events: {
+    id: 'events',
+    navLabel: 'Competitions',
+    title: 'Competitions',
+    subtitle: 'Competition, fixtures & standings',
+  },
+  standings: {
+    id: 'standings',
+    navLabel: 'Standings',
+    title: 'Standings',
+    subtitle: 'National club rankings, points table, and season statistics',
+  },
+  athletes: {
+    id: 'athletes',
+    navLabel: 'Athletes',
+    title: 'Registered Athletes',
+    subtitle: 'Registered players, rosters and stats',
+  },
+  clubs: {
+    id: 'clubs',
+    navLabel: 'Clubs',
+    title: 'Affiliated clubs',
+    subtitle: 'Affiliated Lebanon Touch clubs',
+  },
+  news: {
+    id: 'news',
+    navLabel: 'News',
+    title: 'News & Updates',
+    subtitle: 'Latest announcements, match reports, and community updates',
+  },
+  join: {
+    id: 'join',
+    navLabel: 'Join',
+    title: 'Membership & registration',
+    subtitle: 'Become a Touch player',
+  },
+  about: {
+    id: 'about',
+    navLabel: 'About',
+    title: 'About LTA',
+    subtitle: 'Governance, mission and contact',
+  },
+  admin: {
+    id: 'admin',
+    navLabel: 'Admin',
+    title: 'LTA admin portal',
+    subtitle: 'Tournament, clubs, players and content management',
+  },
+};
+
+const NAV_ITEMS = [
+  { id: 'events', label: 'Competitions', icon: '🏆' },
+  { id: 'standings', label: 'Standings', icon: '📊' },
+  { id: 'athletes', label: 'Athletes', icon: '🏃' },
+  { id: 'clubs', label: 'Clubs', icon: '🛡️' },
+  { id: 'news', label: 'News', icon: '📰' },
+  { id: 'join', label: 'Join', icon: '➕' },
+  { id: 'about', label: 'About', icon: 'ℹ️' },
+  { id: 'admin', label: 'Admin', icon: '🔒' },
+];
+
+// ==========================================
+// 3. LOGO & BRAND LOCKUP COMPONENTS
+// ==========================================
+function LTLogo({ className = 'w-11 h-11' }) {
+  return (
+    <svg
+      viewBox="0 0 120 120"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-label="Lebanon Touch Association Logo"
+    >
+      <defs>
+        <linearGradient id="ltPinkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#FF1493" />
+          <stop offset="55%" stopColor="#EC4899" />
+          <stop offset="100%" stopColor="#BE185D" />
+        </linearGradient>
+        <linearGradient id="ltDarkCore" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#0F172A" />
+          <stop offset="100%" stopColor="#020617" />
+        </linearGradient>
+      </defs>
+      <circle cx="60" cy="60" r="56" fill="url(#ltDarkCore)" stroke="url(#ltPinkGrad)" strokeWidth="5" />
+      <circle cx="60" cy="60" r="48" stroke="rgba(255,255,255,0.12)" strokeWidth="1.5" strokeDasharray="4 4" />
+      <ellipse
+        cx="60"
+        cy="60"
+        rx="34"
+        ry="21"
+        transform="rotate(-32 60 60)"
+        fill="url(#ltPinkGrad)"
+        fillOpacity="0.18"
+        stroke="#FF1493"
+        strokeWidth="2.5"
+      />
+      <path d="M60 22L47 42H54L43 58H53L41 74H79L67 58H77L66 42H73L60 22Z" fill="url(#ltPinkGrad)" />
+      <rect x="56" y="74" width="8" height="14" rx="2" fill="#FFFFFF" />
+      <path d="M26 78C36 92 54 98 73 95" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" />
+      <path d="M89 34C96 44 98 57 95 69" stroke="#FF69B4" strokeWidth="2.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function BrandLockup({ compact = false }) {
+  return (
+    <div className="flex items-center gap-3 shrink-0 select-none">
+      <LTLogo className={compact ? 'w-10 h-10 shrink-0' : 'w-12 h-12 shrink-0'} />
+      <div className="flex flex-col justify-center leading-none">
+        <span
+          className={`font-display uppercase text-white tracking-[0.04em] ${
+            compact ? 'text-[17px]' : 'text-[21px]'
+          }`}
+        >
+          LEBANON TOUCH
+        </span>
+        <span
+          className={`font-display uppercase text-slate-200 mt-[2px] ${
+            compact ? 'text-[16px] tracking-[0.105em]' : 'text-[19.5px] tracking-[0.115em]'
+          }`}
+        >
+          ASSOCIATION
+        </span>
+        <span
+          className={`font-extrabold uppercase text-[#FF1493] mt-[3px] ${
+            compact ? 'text-[8.2px] tracking-[0.135em]' : 'text-[9.8px] tracking-[0.155em]'
+          }`}
+        >
+          FIT MEMBER NATION
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// ==========================================
+// 4. NAVIGATION COMPONENTS
+// ==========================================
+function DesktopSidebar({ activeTab, onSelectTab, liveMatchesCount, isAdminUnlocked }) {
+  const isMainPage = activeTab === 'events';
+  const currentMeta = PAGE_META[activeTab];
+
+  return (
+    <aside className="hidden lg:flex lg:flex-col lg:w-72 lg:fixed lg:inset-y-0 bg-slate-950/95 border-r border-white/10 z-30">
+      <div className="h-24 px-6 border-b border-white/10 flex items-center">
+        {isMainPage ? (
+          <button onClick={() => onSelectTab('events')} className="text-left focus:outline-none">
+            <BrandLockup />
+          </button>
+        ) : (
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              onClick={() => onSelectTab('events')}
+              title="Back to Main Page"
+              className="shrink-0 hover:scale-105 transition-transform"
+            >
+              <LTLogo className="w-11 h-11" />
+            </button>
+            <div className="min-w-0">
+              <h2 className="font-display text-2xl tracking-wide text-white leading-none truncate">
+                {currentMeta.title}
+              </h2>
+              <p className="text-[11px] text-slate-400 mt-1 line-clamp-1">{currentMeta.subtitle}</p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <nav className="flex-1 px-4 py-5 space-y-1.5 overflow-y-auto">
+        {NAV_ITEMS.map((item) => {
+          const active = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => onSelectTab(item.id)}
+              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold transition-all ${
+                active
+                  ? 'bg-gradient-to-r from-[#FF1493] to-pink-600 text-white shadow-lg shadow-[#FF1493]/25'
+                  : 'text-slate-400 hover:text-white hover:bg-white/5'
+              }`}
+            >
+              <span className="flex items-center gap-3">
+                <span className="text-base">{item.icon}</span>
+                <span>{item.label}</span>
+              </span>
+
+              {item.id === 'events' && liveMatchesCount > 0 && (
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                    active
+                      ? 'bg-white/20 text-white'
+                      : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                  }`}
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
+                  Live {liveMatchesCount}
+                </span>
+              )}
+
+              {item.id === 'admin' && isAdminUnlocked && (
+                <span className="w-2 h-2 rounded-full bg-emerald-400" title="Admin Active" />
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
+      <div className="p-4 m-4 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-900/60 border border-white/10">
+        <div className="flex items-center gap-2 text-xs font-bold text-[#FF1493] uppercase tracking-wider">
+          <span className="w-2 h-2 rounded-full bg-[#FF1493] animate-pulse" />
+          Season 2026 Active
+        </div>
+        <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
+          Official Federation of International Touch (FIT) Member Nation Portal.
+        </p>
+      </div>
+    </aside>
+  );
+}
+
+function DesktopTopBar({ activeTab, liveMatchesCount, onJumpToLive }) {
+  const meta = PAGE_META[activeTab];
+
+  return (
+    <header className="hidden lg:flex h-24 px-8 border-b border-white/10 bg-slate-950/80 backdrop-blur-xl sticky top-0 z-20 items-center justify-between">
+      <div className="flex flex-col justify-center">
+        <h1 className="font-display text-4xl tracking-wide text-white leading-none">
+          {meta.title}
+        </h1>
+        <p className="text-sm text-slate-400 mt-1.5 leading-none">{meta.subtitle}</p>
+      </div>
+
+      <div className="flex items-center gap-3">
+        {liveMatchesCount > 0 && (
+          <button
+            onClick={onJumpToLive}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold uppercase tracking-wider transition"
+          >
+            <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
+            {liveMatchesCount} Live Match{liveMatchesCount > 1 ? 'es' : ''}
+          </button>
+        )}
+        <span className="px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-slate-300">
+          FIT Member Nation
+        </span>
+      </div>
+    </header>
+  );
+}
+
+function MobileHeader({ activeTab, onSelectTab }) {
+  const isMainPage = activeTab === 'events';
+  const meta = PAGE_META[activeTab];
+
+  return (
+    <header className="lg:hidden sticky top-0 z-30 bg-slate-950/90 backdrop-blur-xl border-b border-white/10 px-4 py-3">
+      {isMainPage ? (
+        <div className="flex items-center justify-between gap-2">
+          <BrandLockup compact />
+          <div className="text-right min-w-0">
+            <span className="font-display text-xl tracking-wide text-white block leading-none">
+              {meta.title}
+            </span>
+            <span className="text-[11px] text-slate-400 block mt-0.5 truncate">
+              {meta.subtitle}
+            </span>
+          </div>
+        </div>
+      ) : (
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => onSelectTab('events')}
+            aria-label="Go to Competitions"
+            className="shrink-0 active:scale-95 transition-transform"
+          >
+            <LTLogo className="w-10 h-10" />
+          </button>
+          <div className="min-w-0">
+            <h1 className="font-display text-2xl tracking-wide text-white leading-none truncate">
+              {meta.title}
+            </h1>
+            <p className="text-xs text-slate-400 mt-1 truncate">{meta.subtitle}</p>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}
+
+function MobileBottomNav({ activeTab, onSelectTab, liveMatchesCount }) {
+  return (
+    <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-950/95 backdrop-blur-xl border-t border-white/10 px-1 py-1.5">
+      <div className="grid grid-cols-8 gap-0.5">
+        {NAV_ITEMS.map((item) => {
+          const active = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => onSelectTab(item.id)}
+              className={`relative flex flex-col items-center justify-center py-1.5 rounded-lg transition ${
+                active ? 'text-[#FF1493] bg-[#FF1493]/10' : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <span className="text-sm leading-none">{item.icon}</span>
+              <span className="text-[9px] font-semibold mt-1 truncate max-w-full px-0.5">
+                {item.label}
+              </span>
+              {item.id === 'events' && liveMatchesCount > 0 && (
+                <span className="absolute top-1 right-2 w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+// ==========================================
+// 5. TAB COMPONENTS
+// ==========================================
+function EventsTab({ tournaments, matches, clubs, onNavigateStandings }) {
+  const [selectedTournamentId, setSelectedTournamentId] = useState('ALL');
+  const [divisionFilter, setDivisionFilter] = useState('ALL');
+  const [levelFilter, setLevelFilter] = useState('ALL');
+
+  const getClub = (id) => clubs.find((c) => c.id === id);
+
+  const filteredTournaments = tournaments.filter((t) =>
+    levelFilter === 'ALL' ? true : t.level === levelFilter
+  );
+
+  const filteredMatches = matches.filter((m) => {
+    if (selectedTournamentId !== 'ALL' && m.tournamentId !== selectedTournamentId) return false;
+    if (divisionFilter !== 'ALL' && m.division !== divisionFilter) return false;
+    if (levelFilter !== 'ALL') {
+      const tour = tournaments.find((t) => t.id === m.tournamentId);
+      if (!tour || tour.level !== levelFilter) return false;
+    }
+    return true;
+  });
+
+  const liveMatches = filteredMatches.filter((m) => m.status === 'Live');
+  const upcomingMatches = filteredMatches.filter((m) => m.status === 'Scheduled');
+  const completedMatches = filteredMatches.filter((m) => m.status === 'Final');
+
+  const getLevelBadgeStyle = (level) => {
+    switch (level) {
+      case 'National':
+        return 'bg-[#FF1493]/15 text-[#FF69B4] border-[#FF1493]/30';
+      case 'International':
+        return 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+      case 'Exhibition':
+        return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+      default:
+        return 'bg-white/10 text-slate-300 border-white/10';
+    }
+  };
+
+  const getStatusBadgeStyle = (status) => {
+    switch (status) {
+      case 'Active':
+        return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+      case 'Upcoming':
+        return 'bg-violet-500/15 text-violet-300 border-violet-500/30';
+      case 'Completed':
+        return 'bg-slate-700/50 text-slate-300 border-white/10';
+      default:
+        return 'bg-white/10 text-slate-300 border-white/10';
+    }
+  };
+
+  const renderMatchCard = (match) => {
+    const home = getClub(match.homeClubId);
+    const away = getClub(match.awayClubId);
+    const tour = tournaments.find((t) => t.id === match.tournamentId);
+
+    return (
+      <div
+        key={match.id}
+        className="rounded-2xl bg-slate-900/70 border border-white/10 hover:border-[#FF1493]/40 p-5 transition-all"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-white/5 text-xs">
+          <div className="flex items-center gap-2">
+            {match.status === 'Live' && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/30 font-bold uppercase tracking-wider">
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping" />
+                LIVE {match.minute}
+              </span>
+            )}
+            {match.status === 'Final' && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 font-bold uppercase tracking-wider">
+                ✓ Final
+              </span>
+            )}
+            {match.status === 'Scheduled' && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/25 font-bold uppercase tracking-wider">
+                🕒 {match.date} • {match.time}
+              </span>
+            )}
+            <span className="px-2.5 py-0.5 rounded-full bg-white/5 text-slate-300 font-semibold">
+              {match.division}
+            </span>
+          </div>
+          <span className="text-slate-400 font-medium truncate">
+            {tour?.title} • {match.round}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-11 items-center gap-2 my-2">
+          <div className="col-span-4 flex items-center gap-3">
+            <div
+              className="w-10 h-10 rounded-xl flex items-center justify-center font-display text-sm tracking-wider text-white shrink-0 border border-white/15"
+              style={{ backgroundColor: home?.primaryColor || '#FF1493' }}
+            >
+              {home?.badgeText || 'HOM'}
+            </div>
+            <div className="min-w-0">
+              <p className="font-bold text-white text-sm sm:text-base truncate">
+                {home?.shortName || 'Home'}
+              </p>
+              <p className="text-[11px] text-slate-400 truncate">{home?.city}</p>
+            </div>
+          </div>
+
+          <div className="col-span-3 flex items-center justify-center gap-2.5">
+            <span className="font-display text-3xl sm:text-4xl text-white">
+              {match.status === 'Scheduled' ? '–' : match.homeScore}
+            </span>
+            <span className="text-xs font-bold text-slate-500 uppercase">VS</span>
+            <span className="font-display text-3xl sm:text-4xl text-white">
+              {match.status === 'Scheduled' ? '–' : match.awayScore}
+            </span>
+          </div>
+
+          <div className="col-span-4 flex items-center justify-end gap-3 text-right">
+            <div className="min-w-0">
+              <p className="font-bold text-white text-sm sm:text-base truncate">
+                {away?.shortName || 'Away'}
+              </p>
+              <p className="text-[11px] text-slate-400 truncate">{away?.city}</p>
+            </div>
+            <div
+              className="w-10 h-10 rounded-xl flex items-center justify-center font-display text-sm tracking-wider text-white shrink-0 border border-white/15"
+              style={{ backgroundColor: away?.primaryColor || '#334155' }}
+            >
+              {away?.badgeText || 'AWY'}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-4 pt-3 border-t border-white/5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+          <span>📍 {match.field}</span>
+          <span>Ref: {match.referee}</span>
+        </div>
+
+        {match.highlights && (
+          <div className="mt-2.5 px-3 py-2 rounded-xl bg-white/[0.03] text-xs text-slate-300">
+            ✨ {match.highlights}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {['ALL', 'National', 'International', 'Exhibition'].map((lvl) => (
+            <button
+              key={lvl}
+              onClick={() => {
+                setLevelFilter(lvl);
+                setSelectedTournamentId('ALL');
+              }}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition border ${
+                levelFilter === lvl
+                  ? 'bg-[#FF1493] text-white border-[#FF1493] shadow-md shadow-[#FF1493]/25'
+                  : 'bg-slate-900/80 text-slate-300 border-white/10 hover:border-white/25'
+              }`}
+            >
+              {lvl === 'ALL' ? 'All Competitions' : lvl}
+            </button>
+          ))}
+        </div>
+
+        <button
+          onClick={onNavigateStandings}
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FF69B4] hover:text-white transition"
+        >
+          View Full Standings Table →
+        </button>
+      </div>
+
+      {/* Tournament Cards Grid: Status on Left, Level on Right; Location & Date on Single Line */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        {filteredTournaments.map((tour) => {
+          const isSelected = selectedTournamentId === tour.id;
+          return (
+            <div
+              key={tour.id}
+              className={`flex flex-col justify-between rounded-2xl p-5 border transition-all min-w-0 ${
+                isSelected
+                  ? 'bg-gradient-to-br from-[#FF1493]/15 via-slate-900 to-slate-900 border-[#FF1493]'
+                  : 'bg-slate-900/75 border-white/10 hover:border-white/25'
+              }`}
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <span
+                    className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider border ${getStatusBadgeStyle(
+                      tour.status
+                    )}`}
+                  >
+                    {tour.status}
+                  </span>
+                  <span
+                    className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider border ${getLevelBadgeStyle(
+                      tour.level
+                    )}`}
+                  >
+                    {tour.level}
+                  </span>
+                </div>
+
+                <h3 className="font-display text-2xl tracking-wide text-white leading-tight line-clamp-1">
+                  {tour.title}
+                </h3>
+                <p className="text-xs text-slate-400 mt-1 line-clamp-1">{tour.subtitle}</p>
+
+                <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between gap-2 text-xs text-slate-300 whitespace-nowrap overflow-hidden">
+                  <span className="truncate">📍 {tour.location}</span>
+                  <span className="shrink-0">📅 {tour.dateRange}</span>
+                </div>
+
+                <div className="mt-3 flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap gap-1.5">
+                    {tour.divisions.map((div) => (
+                      <span
+                        key={div}
+                        className="px-2 py-0.5 rounded-md bg-white/5 text-[11px] font-semibold text-slate-300"
+                      >
+                        {div}
+                      </span>
+                    ))}
+                  </div>
+                  <span className="text-xs font-semibold text-slate-400 shrink-0">
+                    👥 {tour.teamsCount} Teams
+                  </span>
+                </div>
+              </div>
+
+              <div className="mt-5 pt-3 border-t border-white/5">
+                <button
+                  onClick={() => setSelectedTournamentId(isSelected ? 'ALL' : tour.id)}
+                  className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold uppercase tracking-wider transition ${
+                    isSelected
+                      ? 'bg-[#FF1493] text-white'
+                      : 'bg-white/5 hover:bg-white/10 text-white border border-white/10'
+                  }`}
+                >
+                  {isSelected ? 'Showing Fixtures (Reset)' : 'Filter Fixtures & Results'}
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Match Centre */}
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/10">
+          <div className="flex items-center gap-2.5">
+            <h2 className="font-display text-2xl tracking-wide text-white">
+              Fixtures & Match Results
+            </h2>
+            {selectedTournamentId !== 'ALL' && (
+              <button
+                onClick={() => setSelectedTournamentId('ALL')}
+                className="text-xs text-[#FF69B4] underline ml-2"
+              >
+                Clear tournament filter
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            {['ALL', "Men's", "Women's", 'Mixed'].map((div) => (
+              <button
+                key={div}
+                onClick={() => setDivisionFilter(div)}
+                className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
+                  divisionFilter === div
+                    ? 'bg-[#FF1493] text-white'
+                    : 'bg-slate-900 text-slate-400 hover:text-white border border-white/10'
+                }`}
+              >
+                {div}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {liveMatches.length > 0 && (
+          <div className="space-y-3">
+            <h3 className="text-xs font-extrabold uppercase tracking-widest text-rose-400 flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
+              Live on Pitch Now
+            </h3>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {liveMatches.map(renderMatchCard)}
+            </div>
+          </div>
+        )}
+
+        {upcomingMatches.length > 0 && (
+          <div className="space-y-3">
+            <h3 className="text-xs font-extrabold uppercase tracking-widest text-slate-400">
+              Upcoming Fixtures
+            </h3>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {upcomingMatches.map(renderMatchCard)}
+            </div>
+          </div>
+        )}
+
+        {completedMatches.length > 0 && (
+          <div className="space-y-3">
+            <h3 className="text-xs font-extrabold uppercase tracking-widest text-slate-400">
+              Completed Results
+            </h3>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {completedMatches.map(renderMatchCard)}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function StandingsTab({ clubs, onSelectClub }) {
+  const [categoryFilter, setCategoryFilter] = useState('ALL');
+
+  const filteredClubs = clubs
+    .filter((c) => (categoryFilter === 'ALL' ? true : c.category === categoryFilter))
+    .sort((a, b) => {
+      if (b.points !== a.points) return b.points - a.points;
+      return b.triesFor - b.triesAgainst - (a.triesFor - a.triesAgainst);
+    });
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          {['ALL', 'Club', 'Exhibition'].map((cat) => (
+            <button
+              key={cat}
+              onClick={() => setCategoryFilter(cat)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition border ${
+                categoryFilter === cat
+                  ? 'bg-[#FF1493] text-white border-[#FF1493]'
+                  : 'bg-slate-900 text-slate-300 border-white/10 hover:border-white/25'
+              }`}
+            >
+              {cat === 'ALL' ? 'All Teams' : cat}
+            </button>
+          ))}
+        </div>
+        <span className="text-xs text-slate-400">Win = 3 pts • Draw = 1 pt • Loss = 0 pts</span>
+      </div>
+
+      <div className="rounded-2xl bg-slate-900/80 border border-white/10 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-white/10 bg-white/[0.03] text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                <th className="py-3.5 px-4">Pos</th>
+                <th className="py-3.5 px-4">Club</th>
+                <th className="py-3.5 px-3 text-center">P</th>
+                <th className="py-3.5 px-3 text-center">W</th>
+                <th className="py-3.5 px-3 text-center">D</th>
+                <th className="py-3.5 px-3 text-center">L</th>
+                <th className="py-3.5 px-3 text-center">TF</th>
+                <th className="py-3.5 px-3 text-center">TA</th>
+                <th className="py-3.5 px-3 text-center">Diff</th>
+                <th className="py-3.5 px-4 text-right">Pts</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/5 text-sm">
+              {filteredClubs.map((club, index) => {
+                const played = club.wins + club.draws + club.losses;
+                const diff = club.triesFor - club.triesAgainst;
+                return (
+                  <tr
+                    key={club.id}
+                    onClick={() => onSelectClub && onSelectClub(club.id)}
+                    className="hover:bg-white/[0.04] transition cursor-pointer"
+                  >
+                    <td className="py-3.5 px-4 font-display text-lg">
+                      <span
+                        className={`inline-flex items-center justify-center w-7 h-7 rounded-lg ${
+                          index === 0
+                            ? 'bg-[#FF1493] text-white'
+                            : index < 4
+                            ? 'bg-white/10 text-white'
+                            : 'text-slate-400'
+                        }`}
+                      >
+                        {index + 1}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className="w-9 h-9 rounded-xl flex items-center justify-center font-display text-xs tracking-wider text-white shrink-0 border border-white/15"
+                          style={{ backgroundColor: club.primaryColor }}
+                        >
+                          {club.badgeText}
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-white">{club.name}</span>
+                            {club.category === 'Exhibition' && (
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                                Exhibition
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-xs text-slate-400">{club.city}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-3 text-center text-slate-300 font-medium">{played}</td>
+                    <td className="py-3.5 px-3 text-center text-emerald-400 font-bold">{club.wins}</td>
+                    <td className="py-3.5 px-3 text-center text-slate-400">{club.draws}</td>
+                    <td className="py-3.5 px-3 text-center text-rose-400">{club.losses}</td>
+                    <td className="py-3.5 px-3 text-center text-slate-300">{club.triesFor}</td>
+                    <td className="py-3.5 px-3 text-center text-slate-300">{club.triesAgainst}</td>
+                    <td
+                      className={`py-3.5 px-3 text-center font-bold ${
+                        diff > 0 ? 'text-emerald-400' : diff < 0 ? 'text-rose-400' : 'text-slate-400'
+                      }`}
+                    >
+                      {diff > 0 ? `+${diff}` : diff}
+                    </td>
+                    <td className="py-3.5 px-4 text-right font-display text-2xl text-[#FF69B4]">
+                      {club.points}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AthletesTab({ players, clubs }) {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [divisionFilter, setDivisionFilter] = useState('ALL');
+  const [nationalOnly, setNationalOnly] = useState(false);
+
+  const getClub = (clubId) => clubs.find((c) => c.id === clubId);
+
+  const filteredPlayers = players.filter((p) => {
+    if (divisionFilter !== 'ALL' && p.division !== divisionFilter) return false;
+    if (nationalOnly && !p.nationalSquad) return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      const clubName = getClub(p.clubId)?.name.toLowerCase() || '';
+      return (
+        p.name.toLowerCase().includes(q) ||
+        p.position.toLowerCase().includes(q) ||
+        clubName.includes(q)
+      );
+    }
+    return true;
+  });
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search athlete, club, or position..."
+          className="w-full max-w-md px-4 py-2.5 rounded-xl bg-slate-900/90 border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#FF1493]"
+        />
+
+        <div className="flex flex-wrap items-center gap-2">
+          {['ALL', "Men's", "Women's", 'Mixed'].map((div) => (
+            <button
+              key={div}
+              onClick={() => setDivisionFilter(div)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition border ${
+                divisionFilter === div
+                  ? 'bg-[#FF1493] text-white border-[#FF1493]'
+                  : 'bg-slate-900 text-slate-300 border-white/10 hover:border-white/25'
+              }`}
+            >
+              {div}
+            </button>
+          ))}
+
+          <button
+            onClick={() => setNationalOnly(!nationalOnly)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition border ${
+              nationalOnly
+                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                : 'bg-slate-900 text-slate-300 border-white/10 hover:border-white/25'
+            }`}
+          >
+            ★ National Squad
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        {filteredPlayers.map((player) => {
+          const club = getClub(player.clubId);
+          return (
+            <div
+              key={player.id}
+              className="rounded-2xl bg-slate-900/75 border border-white/10 hover:border-[#FF1493]/40 p-5 flex flex-col justify-between transition"
+            >
+              <div>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div
+                      className="w-12 h-12 rounded-2xl flex items-center justify-center font-display text-2xl text-white border border-white/15 shrink-0"
+                      style={{ backgroundColor: club?.primaryColor || '#FF1493' }}
+                    >
+                      #{player.jerseyNumber}
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-white text-base leading-tight">{player.name}</h3>
+                      <p className="text-xs text-slate-400 mt-0.5">{club?.shortName || 'Unattached'}</p>
+                    </div>
+                  </div>
+                  {player.nationalSquad && (
+                    <span className="px-2.5 py-1 rounded-full bg-[#FF1493]/15 border border-[#FF1493]/30 text-[#FF69B4] text-[10px] font-extrabold uppercase tracking-wider">
+                      Cedars NT
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 mt-3">
+                  <span className="px-2.5 py-0.5 rounded-md bg-white/5 text-xs font-semibold text-slate-200">
+                    {player.position}
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-md bg-white/5 text-xs font-semibold text-slate-400">
+                    {player.division}
+                  </span>
+                </div>
+
+                <p className="text-xs text-slate-300 mt-3 leading-relaxed">{player.bio}</p>
+              </div>
+
+              <div className="grid grid-cols-4 gap-2 mt-5 pt-3 border-t border-white/10 text-center">
+                <div>
+                  <p className="font-display text-xl text-white">{player.caps}</p>
+                  <p className="text-[10px] uppercase tracking-wider text-slate-400">Caps</p>
+                </div>
+                <div>
+                  <p className="font-display text-xl text-[#FF69B4]">{player.tries}</p>
+                  <p className="text-[10px] uppercase tracking-wider text-slate-400">Tries</p>
+                </div>
+                <div>
+                  <p className="font-display text-xl text-white">{player.assists}</p>
+                  <p className="text-[10px] uppercase tracking-wider text-slate-400">Assists</p>
+                </div>
+                <div>
+                  <p className="font-display text-xl text-amber-400">{player.mvpAwards}</p>
+                  <p className="text-[10px] uppercase tracking-wider text-slate-400">MVPs</p>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function ClubsTab({ clubs, players, onJoinClub }) {
+  const [filter, setFilter] = useState('ALL');
+  const filteredClubs = clubs.filter((c) => (filter === 'ALL' ? true : c.category === filter));
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          {['ALL', 'Club', 'Exhibition'].map((cat) => (
+            <button
+              key={cat}
+              onClick={() => setFilter(cat)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition border ${
+                filter === cat
+                  ? 'bg-[#FF1493] text-white border-[#FF1493]'
+                  : 'bg-slate-900 text-slate-300 border-white/10 hover:border-white/25'
+              }`}
+            >
+              {cat === 'ALL' ? 'All Affiliated Teams' : cat}
+            </button>
+          ))}
+        </div>
+        <span className="text-xs text-slate-400">{filteredClubs.length} Registered Teams</span>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {filteredClubs.map((club) => {
+          const rosterCount = players.filter((p) => p.clubId === club.id).length;
+          return (
+            <div
+              key={club.id}
+              className="rounded-2xl bg-slate-900/75 border border-white/10 hover:border-[#FF1493]/40 p-6 flex flex-col justify-between transition"
+            >
+              <div>
+                <div className="flex items-center gap-3.5">
+                  <div
+                    className="w-14 h-14 rounded-2xl flex items-center justify-center font-display text-xl tracking-wider text-white border border-white/20 shrink-0 shadow-lg"
+                    style={{ backgroundColor: club.primaryColor }}
+                  >
+                    {club.badgeText}
+                  </div>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-display text-2xl tracking-wide text-white leading-none">
+                        {club.name}
+                      </h3>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider border ${
+                          club.category === 'Exhibition'
+                            ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                            : 'bg-[#FF1493]/15 text-[#FF69B4] border-[#FF1493]/30'
+                        }`}
+                      >
+                        {club.category}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-400 mt-1">
+                      {club.city} • Est. {club.founded}
+                    </p>
+                  </div>
+                </div>
+
+                <p className="text-sm text-slate-300 mt-4 leading-relaxed">{club.description}</p>
+
+                <div className="mt-4 pt-4 border-t border-white/10 space-y-2 text-xs text-slate-300">
+                  <div>📍 {club.homeGround}</div>
+                  <div>📅 {club.trainingDays}</div>
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="text-slate-400">
+                      Captain: <strong className="text-white">{club.captain}</strong>
+                    </span>
+                    <span className="text-slate-400">{rosterCount} Listed Players</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-5 pt-4 border-t border-white/5 flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-400">
+                  Record: {club.wins}W – {club.draws}D – {club.losses}L
+                </span>
+                <button
+                  onClick={() => onJoinClub(club.name)}
+                  className="px-4 py-2 rounded-xl bg-white/5 hover:bg-[#FF1493] text-white text-xs font-bold uppercase tracking-wider border border-white/10 hover:border-[#FF1493] transition"
+                >
+                  Request Trial
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function NewsTab({ articles }) {
+  const [selectedArticle, setSelectedArticle] = useState(null);
+  const [categoryFilter, setCategoryFilter] = useState('ALL');
+  const categories = ['ALL', 'National Team', 'Domestic League', 'Development', 'FIT International'];
+
+  const filtered = articles.filter((a) =>
+    categoryFilter === 'ALL' ? true : a.category === categoryFilter
+  );
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-2">
+        {categories.map((cat) => (
+          <button
+            key={cat}
+            onClick={() => setCategoryFilter(cat)}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition border ${
+              categoryFilter === cat
+                ? 'bg-[#FF1493] text-white border-[#FF1493]'
+                : 'bg-slate-900 text-slate-300 border-white/10 hover:border-white/25'
+            }`}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {filtered.map((article) => (
+          <article
+            key={article.id}
+            onClick={() => setSelectedArticle(article)}
+            className="rounded-2xl bg-slate-900/75 border border-white/10 hover:border-[#FF1493]/50 p-6 flex flex-col justify-between cursor-pointer transition group"
+          >
+            <div>
+              <div className="flex items-center justify-between gap-2 text-xs mb-3">
+                <span className="px-2.5 py-1 rounded-full bg-[#FF1493]/15 text-[#FF69B4] border border-[#FF1493]/30 font-bold uppercase tracking-wider text-[10px]">
+                  {article.category}
+                </span>
+                <span className="text-slate-400">{article.readTime}</span>
+              </div>
+              <h3 className="font-display text-2xl tracking-wide text-white group-hover:text-[#FF69B4] transition leading-snug">
+                {article.title}
+              </h3>
+              <p className="text-sm text-slate-300 mt-3 leading-relaxed">{article.excerpt}</p>
+            </div>
+
+            <div className="mt-5 pt-4 border-t border-white/10 flex items-center justify-between text-xs">
+              <span className="text-slate-400">{article.date}</span>
+              <span className="font-bold text-[#FF69B4]">Read Full Story →</span>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      {selectedArticle && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4"
+          onClick={() => setSelectedArticle(null)}
+        >
+          <div
+            className="max-w-2xl w-full rounded-3xl bg-slate-900 border border-white/15 p-6 sm:p-8 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <span className="px-3 py-1 rounded-full bg-[#FF1493]/15 text-[#FF69B4] border border-[#FF1493]/30 text-xs font-bold uppercase tracking-wider">
+                {selectedArticle.category}
+              </span>
+              <button
+                onClick={() => setSelectedArticle(null)}
+                className="px-3 py-1 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-sm"
+              >
+                ✕ Close
+              </button>
+            </div>
+            <h2 className="font-display text-3xl sm:text-4xl text-white tracking-wide leading-tight">
+              {selectedArticle.title}
+            </h2>
+            <p className="text-xs text-slate-400">
+              Published {selectedArticle.date} • {selectedArticle.readTime}
+            </p>
+            <div className="pt-4 border-t border-white/10 text-sm sm:text-base text-slate-200 leading-relaxed">
+              <p>{selectedArticle.content}</p>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function JoinTab({ prefilledNotes = '', onSubmitRegistration }) {
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [role, setRole] = useState('Player');
+  const [preferredDivision, setPreferredDivision] = useState('Mixed');
+  const [experienceLevel, setExperienceLevel] = useState('Beginner (New to Touch)');
+  const [city, setCity] = useState('Beirut');
+  const [notes, setNotes] = useState(prefilledNotes);
+  const [submitted, setSubmitted] = useState(false);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!fullName.trim() || !email.trim()) return;
+    onSubmitRegistration({
+      fullName,
+      email,
+      phone,
+      role,
+      preferredDivision,
+      experienceLevel,
+      city,
+      notes,
+    });
+    setSubmitted(true);
+    setFullName('');
+    setEmail('');
+    setPhone('');
+    setNotes('');
+  };
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="lg:col-span-5 space-y-4">
+        <div className="rounded-2xl bg-slate-900/75 border border-white/10 p-5">
+          <h3 className="font-bold text-white text-sm">🏃 Club & Social Players</h3>
+          <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+            Non-contact, fast-paced, mixed-gender friendly. Join beginner social sessions or trial
+            for an affiliated LTA club.
+          </p>
+        </div>
+        <div className="rounded-2xl bg-slate-900/75 border border-white/10 p-5">
+          <h3 className="font-bold text-white text-sm">📣 FIT Accredited Referees</h3>
+          <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+            Earn official Federation of International Touch referee badges and officiate domestic
+            & regional tournaments.
+          </p>
+        </div>
+        <div className="rounded-2xl bg-slate-900/75 border border-white/10 p-5">
+          <h3 className="font-bold text-white text-sm">🛡️ Affiliate a New Club or University</h3>
+          <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+            Register a university squad, corporate team, or regional club into the LTA league
+            structure.
+          </p>
+        </div>
+      </div>
+
+      <div className="lg:col-span-7">
+        <div className="rounded-3xl bg-slate-900/85 border border-white/10 p-6 sm:p-8">
+          {submitted ? (
+            <div className="py-10 text-center space-y-4">
+              <h3 className="font-display text-3xl text-white tracking-wide">
+                Registration Received!
+              </h3>
+              <p className="text-sm text-slate-300 max-w-md mx-auto">
+                Welcome to Lebanon Touch Association. Our player pathways coordinator will contact
+                you within 48 hours.
+              </p>
+              <button
+                onClick={() => setSubmitted(false)}
+                className="px-5 py-2.5 rounded-xl bg-[#FF1493] text-white text-xs font-bold uppercase tracking-wider"
+              >
+                Submit Another Registration
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                    Full Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="e.g. Rami Khoury"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                    Email Address *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                    Phone / WhatsApp
+                  </label>
+                  <input
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+961 70 000 000"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                    City / Region
+                  </label>
+                  <input
+                    type="text"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                    Role
+                  </label>
+                  <select
+                    value={role}
+                    onChange={(e) => setRole(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white"
+                  >
+                    <option value="Player">Player</option>
+                    <option value="Referee">Referee</option>
+                    <option value="Volunteer">Volunteer</option>
+                    <option value="New Club Inquiry">New Club Inquiry</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                    Division
+                  </label>
+                  <select
+                    value={preferredDivision}
+                    onChange={(e) => setPreferredDivision(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white"
+                  >
+                    <option value="Mixed">Mixed</option>
+                    <option value="Men's">Men's</option>
+                    <option value="Women's">Women's</option>
+                    <option value="Any">Any / Open</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                    Experience
+                  </label>
+                  <select
+                    value={experienceLevel}
+                    onChange={(e) => setExperienceLevel(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white"
+                  >
+                    <option value="Beginner (New to Touch)">Beginner (New to Touch)</option>
+                    <option value="Intermediate">Intermediate</option>
+                    <option value="Competitive / Club">Competitive / Club</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                  Preferred Club or Notes
+                </label>
+                <textarea
+                  rows={3}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-[#FF1493] to-pink-600 text-white font-bold text-sm uppercase tracking-wider shadow-lg shadow-[#FF1493]/25"
+              >
+                Complete LTA Registration
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AboutTab() {
+  const boardMembers = [
+    { name: 'Georges Karam', role: 'President & FIT Delegate' },
+    { name: 'Nadia Khoury', role: 'Vice President & Women’s Development' },
+    { name: 'Jad Chahine', role: 'High Performance & Coaching Director' },
+    { name: 'Wassim Salameh', role: 'Director of Referees & Competition Rules' },
+  ];
+
+  return (
+    <div className="space-y-8">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="rounded-2xl bg-slate-900/75 border border-white/10 p-6 space-y-3">
+          <span className="inline-block px-3 py-1 rounded-full bg-[#FF1493]/15 text-[#FF69B4] border border-[#FF1493]/30 text-xs font-bold uppercase tracking-wider">
+            FIT Member Nation
+          </span>
+          <h3 className="font-display text-2xl text-white tracking-wide">
+            Official Governing Body for Touch in Lebanon
+          </h3>
+          <p className="text-sm text-slate-300 leading-relaxed">
+            The Lebanon Touch Association (LTA) is the recognized national governing body
+            responsible for organizing domestic championships, accrediting referees and coaches,
+            and selecting Lebanon’s Men’s, Women’s, and Mixed national squads for Federation of
+            International Touch (FIT) tournaments.
+          </p>
+        </div>
+
+        <div className="rounded-2xl bg-slate-900/75 border border-white/10 p-6 space-y-3">
+          <span className="inline-block px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-bold uppercase tracking-wider">
+            Inclusive & Fast-Paced
+          </span>
+          <h3 className="font-display text-2xl text-white tracking-wide">
+            Sport For All Across Every Region
+          </h3>
+          <p className="text-sm text-slate-300 leading-relaxed">
+            Played 6-a-side with minimal equipment and zero high-impact tackling, Touch is one of
+            Lebanon’s fastest-growing community and university sports—uniting athletes across
+            Beirut, Mount Lebanon, North, South, and the Bekaa Valley.
+          </p>
+        </div>
+      </div>
+
+      <div className="space-y-4">
+        <h3 className="font-display text-2xl tracking-wide text-white">
+          Executive Governance Committee
+        </h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {boardMembers.map((member) => (
+            <div key={member.name} className="rounded-2xl bg-slate-900/75 border border-white/10 p-5">
+              <p className="font-bold text-white text-base">{member.name}</p>
+              <p className="text-xs text-[#FF69B4] mt-1 font-medium">{member.role}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="rounded-2xl bg-gradient-to-r from-slate-900 via-slate-900 to-[#FF1493]/10 border border-white/10 p-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h4 className="font-display text-2xl text-white tracking-wide">
+            Secretariat & Official Enquiries
+          </h4>
+          <p className="text-xs text-slate-400">
+            For media accreditation, international fixtures, sponsorship, and club affiliation.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-200">
+          <span className="px-3.5 py-2 rounded-xl bg-white/5 border border-white/10">
+            ✉️ info@lebanontouch.org
+          </span>
+          <span className="px-3.5 py-2 rounded-xl bg-white/5 border border-white/10">
+            📞 +961 1 555 019
+          </span>
+          <span className="px-3.5 py-2 rounded-xl bg-white/5 border border-white/10">
+            📍 Beirut, Lebanon
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AdminTab({
+  isUnlocked,
+  onUnlock,
+  tournaments,
+  matches,
+  clubs,
+  players,
+  news,
+  registrations,
+  onAddTournament,
+  onDeleteTournament,
+  onUpdateMatchScore,
+  onAddClub,
+  onAddPlayer,
+  onAddNews,
+}) {
+  const [pin, setPin] = useState('');
+  const [pinError, setPinError] = useState(false);
+  const [activeSection, setActiveSection] = useState('tournaments');
+
+  const [tTitle, setTTitle] = useState('');
+  const [tSubtitle, setTSubtitle] = useState('');
+  const [tDateRange, setTDateRange] = useState('');
+  const [tLocation, setTLocation] = useState('');
+  const [tLevel, setTLevel] = useState('National');
+  const [tStatus, setTStatus] = useState('Upcoming');
+
+  const [cName, setCName] = useState('');
+  const [cShort, setCShort] = useState('');
+  const [cCity, setCCity] = useState('');
+  const [cBadge, setCBadge] = useState('');
+
+  const [pName, setPName] = useState('');
+  const [pJersey, setPJersey] = useState(15);
+  const [pClubId, setPClubId] = useState(clubs[0]?.id || '');
+  const [pDiv, setPDiv] = useState('Mixed');
+
+  const [nTitle, setNTitle] = useState('');
+  const [nCategory, setNCategory] = useState('Domestic League');
+  const [nExcerpt, setNExcerpt] = useState('');
+
+  const handlePinSubmit = (e) => {
+    e.preventDefault();
+    if (pin === '2026' || pin.toLowerCase() === 'lta2026') {
+      onUnlock();
+      setPinError(false);
+    } else {
+      setPinError(true);
+    }
+  };
+
+  if (!isUnlocked) {
+    return (
+      <div className="max-w-md mx-auto py-12">
+        <div className="rounded-3xl bg-slate-900/90 border border-white/10 p-8 text-center space-y-5">
+          <h3 className="font-display text-3xl text-white tracking-wide">Official LTA Access</h3>
+          <p className="text-xs text-slate-400">
+            Enter the association administrator PIN (Demo PIN: <strong className="text-white">2026</strong>)
+          </p>
+          <form onSubmit={handlePinSubmit} className="space-y-3">
+            <input
+              type="password"
+              value={pin}
+              onChange={(e) => setPin(e.target.value)}
+              placeholder="Enter Admin PIN"
+              className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-white/10 text-center text-white tracking-widest"
+            />
+            {pinError && <p className="text-xs text-rose-400">Invalid PIN. Use 2026 to unlock.</p>}
+            <button
+              type="submit"
+              className="w-full py-3 rounded-xl bg-[#FF1493] hover:bg-pink-600 text-white font-bold text-xs uppercase tracking-wider"
+            >
+              Unlock Portal
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-2">
+        {[
+          { id: 'tournaments', label: 'Competitions' },
+          { id: 'matches', label: 'Live Scores' },
+          { id: 'clubs', label: 'Clubs' },
+          { id: 'players', label: 'Players' },
+          { id: 'news', label: 'News' },
+          { id: 'registrations', label: `Registrations (${registrations.length})` },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveSection(tab.id)}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider border transition ${
+              activeSection === tab.id
+                ? 'bg-[#FF1493] text-white border-[#FF1493]'
+                : 'bg-slate-900 text-slate-300 border-white/10'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {activeSection === 'tournaments' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!tTitle.trim()) return;
+              onAddTournament({
+                id: `tour-${Date.now()}`,
+                title: tTitle,
+                subtitle: tSubtitle || 'LTA Sanctioned Event',
+                dateRange: tDateRange || 'TBD 2026',
+                location: tLocation || 'Beirut',
+                status: tStatus,
+                level: tLevel,
+                divisions: ["Men's", "Women's", 'Mixed'],
+                teamsCount: 8,
+                prizeOrNotes: 'Official LTA Event',
+              });
+              setTTitle('');
+              setTSubtitle('');
+              setTDateRange('');
+              setTLocation('');
+            }}
+            className="lg:col-span-5 rounded-2xl bg-slate-900/80 border border-white/10 p-5 space-y-3"
+          >
+            <h3 className="font-display text-xl text-white tracking-wide">Add Competition</h3>
+            <input
+              type="text"
+              required
+              value={tTitle}
+              onChange={(e) => setTTitle(e.target.value)}
+              placeholder="Competition Title"
+              className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-white/10 text-sm text-white"
+            />
+            <input
+              type="text"
+              value={tSubtitle}
+              onChange={(e) => setTSubtitle(e.target.value)}
+              placeholder="Subtitle"
+              className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-white/10 text-sm text-white"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={tLocation}
+                onChange={(e) => setTLocation(e.target.value)}
+                placeholder="Location"
+                className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-white/10 text-sm text-white"
+              />
+              <input
+                type="text"
+                value={tDateRange}
+                onChange={(e) => setTDateRange(e.target.value)}
+                placeholder="Date Range"
+                className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-white/10 text-sm text-white"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                value={tStatus}
+                onChange={(e) => setTStatus(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-sm text-white"
+              >
+                <option value="Active">Active</option>
+                <option value="Upcoming">Upcoming</option>
+                <option value="Completed">Completed</option>
+              </select>
+              <select
+                value={tLevel}
+                onChange={(e) => setTLevel(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-sm text-white"
+              >
+                <option value="National">National</option>
+                <option value="International">International</option>
+                <option value="Exhibition">Exhibition</option>
+              </select>
+            </div>
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-xl bg-[#FF1493] text-white text-xs font-bold uppercase tracking-wider"
+            >
+              + Create Competition
+            </button>
+          </form>
+
+          <div className="lg:col-span-7 space-y-3">
+            {tournaments.map((t) => (
+              <div
+                key={t.id}
+                className="rounded-2xl bg-slate-900/75 border border-white/10 p-4 flex items-center justify-between gap-3"
+              >
+                <div>
+                  <p className="font-bold text-white text-sm">{t.title}</p>
+                  <p className="text-xs text-slate-400">
+                    {t.status} • {t.level} • {t.location} ({t.dateRange})
+                  </p>
+                </div>
+                <button
+                  onClick={() => onDeleteTournament(t.id)}
+                  className="px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-400 text-xs font-bold"
+                >
+                  Delete
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {activeSection === 'matches' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {matches.map((m) => {
+            const home = clubs.find((c) => c.id === m.homeClubId)?.shortName || 'Home';
+            const away = clubs.find((c) => c.id === m.awayClubId)?.shortName || 'Away';
+            return (
+              <div
+                key={m.id}
+                className="rounded-2xl bg-slate-900/80 border border-white/10 p-4 space-y-3"
+              >
+                <div className="flex items-center justify-between text-xs text-slate-400">
+                  <span>
+                    {home} vs {away} ({m.division})
+                  </span>
+                  <select
+                    value={m.status}
+                    onChange={(e) =>
+                      onUpdateMatchScore(m.id, m.homeScore, m.awayScore, e.target.value)
+                    }
+                    className="px-2 py-1 rounded-lg bg-slate-950 border border-white/10 text-white"
+                  >
+                    <option value="Scheduled">Scheduled</option>
+                    <option value="Live">Live</option>
+                    <option value="Final">Final</option>
+                  </select>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold text-white">{home}</span>
+                    <input
+                      type="number"
+                      min={0}
+                      value={m.homeScore}
+                      onChange={(e) =>
+                        onUpdateMatchScore(m.id, Number(e.target.value), m.awayScore, m.status)
+                      }
+                      className="w-14 px-2 py-1 rounded-lg bg-slate-950 border border-white/10 text-center text-white font-bold"
+                    />
+                  </div>
+                  <span className="text-xs text-slate-500">VS</span>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min={0}
+                      value={m.awayScore}
+                      onChange={(e) =>
+                        onUpdateMatchScore(m.id, m.homeScore, Number(e.target.value), m.status)
+                      }
+                      className="w-14 px-2 py-1 rounded-lg bg-slate-950 border border-white/10 text-center text-white font-bold"
+                    />
+                    <span className="text-sm font-bold text-white">{away}</span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {activeSection === 'clubs' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!cName.trim()) return;
+              onAddClub({
+                id: `club-${Date.now()}`,
+                name: cName,
+                shortName: cShort || cName,
+                city: cCity || 'Beirut',
+                founded: 2026,
+                category: 'Club',
+                primaryColor: '#FF1493',
+                badgeText: (cBadge || cName.slice(0, 3)).toUpperCase(),
+                captain: 'TBD',
+                homeGround: `${cCity || 'Beirut'} Pitch`,
+                trainingDays: 'Tue & Thu • 19:00',
+                description: 'Newly affiliated Lebanon Touch Association club.',
+                wins: 0,
+                draws: 0,
+                losses: 0,
+                triesFor: 0,
+                triesAgainst: 0,
+                points: 0,
+              });
+              setCName('');
+              setCShort('');
+              setCCity('');
+              setCBadge('');
+            }}
+            className="lg:col-span-5 rounded-2xl bg-slate-900/80 border border-white/10 p-5 space-y-3"
+          >
+            <h3 className="font-display text-xl text-white tracking-wide">Register New Club</h3>
+            <input
+              type="text"
+              required
+              value={cName}
+              onChange={(e) => setCName(e.target.value)}
+              placeholder="Full Club Name"
+              className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-white/10 text-sm text-white"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={cShort}
+                onChange={(e) => setCShort(e.target.value)}
+                placeholder="Short Name"
+                className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-white/10 text-sm text-white"
+              />
+              <input
+                type="text"
+                maxLength={3}
+                value={cBadge}
+                onChange={(e) => setCBadge(e.target.value)}
+                placeholder="3-Letter Code"
+                className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-white/10 text-sm text-white uppercase"
+              />
+            </div>
+            <input
+              type="text"
+              value={cCity}
+              onChange={(e) => setCCity(e.target.value)}
+              placeholder="City"
+              className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-white/10 text-sm text-white"
+            />
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-xl bg-[#FF1493] text-white text-xs font-bold uppercase tracking-wider"
+            >
+              Add Club
+            </button>
+          </form>
+
+          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {clubs.map((c) => (
+              <div
+                key={c.id}
+                className="rounded-2xl bg-slate-900/75 border border-white/10 p-4 flex items-center gap-3"
+              >
+                <div
+                  className="w-10 h-10 rounded-xl flex items-center justify-center font-display text-sm text-white"
+                  style={{ backgroundColor: c.primaryColor }}
+                >
+                  {c.badgeText}
+                </div>
+                <div>
+                  <p className="font-bold text-white text-sm">{c.name}</p>
+                  <p className="text-xs text-slate-400">
+                    {c.city} • {c.category}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {activeSection === 'players' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!pName.trim()) return;
+              onAddPlayer({
+                id: `p-${Date.now()}`,
+                name: pName,
+                jerseyNumber: pJersey,
+                clubId: pClubId,
+                division: pDiv,
+                position: 'Link',
+                caps: 1,
+                tries: 0,
+                assists: 0,
+                mvpAwards: 0,
+                nationalSquad: false,
+                bio: 'Registered LTA athlete for the 2026 season.',
+              });
+              setPName('');
+            }}
+            className="lg:col-span-5 rounded-2xl bg-slate-900/80 border border-white/10 p-5 space-y-3"
+          >
+            <h3 className="font-display text-xl text-white tracking-wide">Add Registered Athlete</h3>
+            <input
+              type="text"
+              required
+              value={pName}
+              onChange={(e) => setPName(e.target.value)}
+              placeholder="Athlete Full Name"
+              className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-white/10 text-sm text-white"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="number"
+                min={1}
+                max={99}
+                value={pJersey}
+                onChange={(e) => setPJersey(Number(e.target.value))}
+                className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-white/10 text-sm text-white"
+              />
+              <select
+                value={pDiv}
+                onChange={(e) => setPDiv(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-sm text-white"
+              >
+                <option value="Mixed">Mixed</option>
+                <option value="Men's">Men's</option>
+                <option value="Women's">Women's</option>
+              </select>
+            </div>
+            <select
+              value={pClubId}
+              onChange={(e) => setPClubId(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-sm text-white"
+            >
+              {clubs.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-xl bg-[#FF1493] text-white text-xs font-bold uppercase tracking-wider"
+            >
+              Register Player
+            </button>
+          </form>
+
+          <div className="lg:col-span-7 space-y-2">
+            {players.slice(0, 8).map((p) => (
+              <div
+                key={p.id}
+                className="rounded-xl bg-slate-900/75 border border-white/10 px-4 py-3 flex items-center justify-between text-sm"
+              >
+                <span className="font-bold text-white">
+                  #{p.jerseyNumber} {p.name}
+                </span>
+                <span className="text-xs text-slate-400">
+                  {p.division} • {p.position}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {activeSection === 'news' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!nTitle.trim()) return;
+              onAddNews({
+                id: `news-${Date.now()}`,
+                title: nTitle,
+                category: nCategory,
+                date: 'December 12, 2026',
+                readTime: '2 min read',
+                excerpt: nExcerpt || 'Official announcement from the Lebanon Touch Association.',
+                content: nExcerpt || 'Official announcement from the Lebanon Touch Association.',
+              });
+              setNTitle('');
+              setNExcerpt('');
+            }}
+            className="lg:col-span-5 rounded-2xl bg-slate-900/80 border border-white/10 p-5 space-y-3"
+          >
+            <h3 className="font-display text-xl text-white tracking-wide">Publish News Update</h3>
+            <input
+              type="text"
+              required
+              value={nTitle}
+              onChange={(e) => setNTitle(e.target.value)}
+              placeholder="Headline"
+              className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-white/10 text-sm text-white"
+            />
+            <select
+              value={nCategory}
+              onChange={(e) => setNCategory(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-sm text-white"
+            >
+              <option value="Domestic League">Domestic League</option>
+              <option value="National Team">National Team</option>
+              <option value="Development">Development</option>
+              <option value="FIT International">FIT International</option>
+            </select>
+            <textarea
+              rows={3}
+              value={nExcerpt}
+              onChange={(e) => setNExcerpt(e.target.value)}
+              placeholder="Article summary & body..."
+              className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-white/10 text-sm text-white"
+            />
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-xl bg-[#FF1493] text-white text-xs font-bold uppercase tracking-wider"
+            >
+              Publish Article
+            </button>
+          </form>
+
+          <div className="lg:col-span-7 space-y-3">
+            {news.map((item) => (
+              <div key={item.id} className="rounded-2xl bg-slate-900/75 border border-white/10 p-4">
+                <span className="text-[10px] font-bold uppercase text-[#FF69B4]">
+                  {item.category} • {item.date}
+                </span>
+                <p className="font-bold text-white text-sm mt-1">{item.title}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {activeSection === 'registrations' && (
+        <div className="space-y-3">
+          {registrations.length === 0 ? (
+            <div className="rounded-2xl bg-slate-900/60 border border-white/10 p-8 text-center text-sm text-slate-400">
+              No new membership submissions yet. Submissions from the Join tab appear here.
+            </div>
+          ) : (
+            registrations.map((reg) => (
+              <div
+                key={reg.id}
+                className="rounded-2xl bg-slate-900/80 border border-white/10 p-4 flex flex-wrap items-center justify-between gap-3"
+              >
+                <div>
+                  <p className="font-bold text-white text-sm">
+                    {reg.fullName}{' '}
+                    <span className="text-xs font-normal text-[#FF69B4]">({reg.role})</span>
+                  </p>
+                  <p className="text-xs text-slate-400">
+                    {reg.email} • {reg.city} • {reg.preferredDivision} • {reg.experienceLevel}
+                  </p>
+                  {reg.notes && <p className="text-xs text-slate-300 mt-1">{reg.notes}</p>}
+                </div>
+                <span className="text-[11px] text-slate-400">{reg.submittedAt}</span>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ==========================================
+// 6. MAIN APP SHELL
+// ==========================================
+function App() {
+  const [activeTab, setActiveTab] = useState('events');
+  const [clubs, setClubs] = useState(INITIAL_CLUBS);
+  const [players, setPlayers] = useState(INITIAL_PLAYERS);
+  const [tournaments, setTournaments] = useState(INITIAL_TOURNAMENTS);
+  const [matches, setMatches] = useState(INITIAL_MATCHES);
+  const [news, setNews] = useState(INITIAL_NEWS);
+  const [registrations, setRegistrations] = useState([]);
+  const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
+  const [joinPrefill, setJoinPrefill] = useState('');
+
+  const liveMatchesCount = matches.filter((m) => m.status === 'Live').length;
+
+  const handleRequestTrial = (clubName) => {
+    setJoinPrefill(`Interested in joining / trialing with ${clubName}.`);
+    setActiveTab('join');
+  };
+
+  const handleAddRegistration = (submission) => {
+    setRegistrations((prev) => [
+      {
+        ...submission,
+        id: `reg-${Date.now()}`,
+        submittedAt: new Date().toLocaleDateString(),
+      },
+      ...prev,
+    ]);
+  };
+
+  const handleUpdateMatchScore = (matchId, homeScore, awayScore, status) => {
+    setMatches((prev) =>
+      prev.map((m) => (m.id === matchId ? { ...m, homeScore, awayScore, status } : m))
+    );
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col lg:flex-row">
+      <DesktopSidebar
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        liveMatchesCount={liveMatchesCount}
+        isAdminUnlocked={isAdminUnlocked}
+      />
+
+      <div className="flex-1 lg:pl-72 flex flex-col min-w-0 pb-20 lg:pb-10">
+        <MobileHeader activeTab={activeTab} onSelectTab={setActiveTab} />
+
+        <DesktopTopBar
+          activeTab={activeTab}
+          liveMatchesCount={liveMatchesCount}
+          onJumpToLive={() => setActiveTab('events')}
+        />
+
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+          {activeTab === 'events' && (
+            <EventsTab
+              tournaments={tournaments}
+              matches={matches}
+              clubs={clubs}
+              onNavigateStandings={() => setActiveTab('standings')}
+            />
+          )}
+
+          {activeTab === 'standings' && (
+            <StandingsTab clubs={clubs} onSelectClub={() => setActiveTab('clubs')} />
+          )}
+
+          {activeTab === 'athletes' && <AthletesTab players={players} clubs={clubs} />}
+
+          {activeTab === 'clubs' && (
+            <ClubsTab clubs={clubs} players={players} onJoinClub={handleRequestTrial} />
+          )}
+
+          {activeTab === 'news' && <NewsTab articles={news} />}
+
+          {activeTab === 'join' && (
+            <JoinTab
+              prefilledNotes={joinPrefill}
+              onSubmitRegistration={handleAddRegistration}
+            />
+          )}
+
+          {activeTab === 'about' && <AboutTab />}
+
+          {activeTab === 'admin' && (
+            <AdminTab
+              isUnlocked={isAdminUnlocked}
+              onUnlock={() => setIsAdminUnlocked(true)}
+              tournaments={tournaments}
+              matches={matches}
+              clubs={clubs}
+              players={players}
+              news={news}
+              registrations={registrations}
+              onAddTournament={(t) => setTournaments((prev) => [t, ...prev])}
+              onDeleteTournament={(id) =>
+                setTournaments((prev) => prev.filter((t) => t.id !== id))
+              }
+              onUpdateMatchScore={handleUpdateMatchScore}
+              onAddClub={(c) => setClubs((prev) => [...prev, c])}
+              onAddPlayer={(p) => setPlayers((prev) => [p, ...prev])}
+              onAddNews={(n) => setNews((prev) => [n, ...prev])}
+            />
+          )}
+        </main>
+      </div>
+
+      <MobileBottomNav
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        liveMatchesCount={liveMatchesCount}
+        isAdminUnlocked={isAdminUnlocked}
+      />
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+
+  </script>
 </body>
 </html>
