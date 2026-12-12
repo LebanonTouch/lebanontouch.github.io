@@ -558,6 +558,45 @@
         {children}
       </div>
     );
+    const PageTitleCard = ({ title, subtitle, borderColor = `${BRAND.magenta}40`, rightAction = null }) => {
+      const isDesktop = useIsDesktop();
+      return (
+        <Card style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 14,
+          marginBottom: 18,
+          padding: isDesktop ? "18px 20px" : "15px 16px",
+          minHeight: isDesktop ? 94 : 86,
+          borderColor
+        }}>
+          <div style={{ display: "flex", gap: 14, alignItems: "center", minWidth: 0, flex: 1 }}>
+            <LTLogo size={isDesktop ? 56 : 50} />
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{
+                fontFamily: "'Bebas Neue', sans-serif",
+                fontSize: isDesktop ? 24 : 21,
+                color: "#FFFFFF",
+                letterSpacing: "0.06em",
+                lineHeight: 1.08
+              }}>
+                {title}
+              </div>
+              <div style={{
+                fontSize: isDesktop ? 12 : 11.5,
+                color: BRAND.muted,
+                marginTop: 3,
+                lineHeight: 1.35
+              }}>
+                {subtitle}
+              </div>
+            </div>
+          </div>
+          {rightAction && <div style={{ flexShrink: 0 }}>{rightAction}</div>}
+        </Card>
+      );
+    };
     const SH = ({ title, subtitle, action, onAction }) => (
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 14 }}>
         <div>
@@ -1084,13 +1123,11 @@
       const activeCount = visibleClubs.filter(c => String(c.status || "active").toLowerCase() === "active").length;
       return (
         <div>
-          <Card style={{ display: "flex", gap: 14, alignItems: "center", marginBottom: 18, borderColor: `${BRAND.leafGreen}40` }}>
-            <LTLogo size={56} />
-            <div>
-              <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", letterSpacing: "0.06em" }}>AFFILIATED CLUBS</div>
-              <div style={{ fontSize: 12, color: BRAND.muted }}>{activeCount} active clubs + exhibition across Lebanon · Season 2026</div>
-            </div>
-          </Card>
+          <PageTitleCard
+            title="Affiliated clubs"
+            subtitle="Affiliated Lebanon Touch clubs & exhibition teams"
+            borderColor={`${BRAND.leafGreen}40`}
+          />
           <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(3, 1fr)" : "1fr", gap: 12 }}>
             {visibleClubs.map(c => {
               const isEx = isExhibitionClub(c, c.name);
@@ -1346,14 +1383,11 @@
       }
       return (
         <div style={{ width: "100%", maxWidth: "100%", overflowX: "hidden" }}>
-          <Card style={{ display: "flex", gap: 14, alignItems: "center", marginBottom: 18, borderColor: `${BRAND.magenta}40` }}>
-            <LTLogo size={56} />
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 10, color: BRAND.magentaLight, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 3 }}>Official LTA Calendar</div>
-              <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", letterSpacing: "0.06em" }}>COMPETITIONS &amp; EVENTS</div>
-              <div style={{ fontSize: 12, color: BRAND.muted }}>{tournaments.length} tournaments · {matches.length} scheduled fixtures &amp; live standings</div>
-            </div>
-          </Card>
+          <PageTitleCard
+            title="Competitions & Events"
+            subtitle="Competition, fixtures & live standings"
+            borderColor={`${BRAND.magenta}40`}
+          />
           <div style={{ display: "flex", gap: 6, marginBottom: 14, background: BRAND.surface, border: `1px solid ${BRAND.border}`, borderRadius: 11, padding: 4, width: "100%", maxWidth: 460 }}>
             {[["tournaments", "Tournaments"], ["calendar", `All Fixtures (${matches.length})`], ["standings", "Standings"]].map(([id, label]) => (
               <button key={id} onClick={() => setMainTab(id)} style={{
@@ -1536,14 +1570,11 @@
       );
       return (
         <div>
-          <Card style={{ display: "flex", gap: 14, alignItems: "center", marginBottom: 18, borderColor: `${BRAND.leafGreen}40` }}>
-            <LTLogo size={56} />
-            <div>
-              <div style={{ fontSize: 10, color: BRAND.leafLight, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 3 }}>National Directory</div>
-              <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", letterSpacing: "0.06em" }}>REGISTERED PLAYERS</div>
-              <div style={{ fontSize: 12, color: BRAND.muted }}>{players.length} licensed players across 9 divisions · Season 2026</div>
-            </div>
-          </Card>
+          <PageTitleCard
+            title="Registered players"
+            subtitle="Licensed players, rosters & individual stats"
+            borderColor={`${BRAND.leafGreen}40`}
+          />
           <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "1fr auto" : "1fr", gap: 10, marginBottom: 12 }}>
             <div style={{ position: "relative" }}>
               <div style={{ position: "absolute", left: 13, top: "50%", transform: "translateY(-50%)", color: BRAND.dim }}><Icon name="search" size={16} /></div>
@@ -1716,13 +1747,11 @@
       const isDesktop = useIsDesktop();
       return (
         <div>
-          <Card style={{ marginBottom: 16, display: "flex", gap: 16, alignItems: "center", borderColor: `${BRAND.magenta}35` }}>
-            <LTLogo size={58} />
-            <div>
-              <div style={{ fontSize: 10, color: BRAND.magentaLight, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 3 }}>Official Bulletins</div>
-              <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, letterSpacing: "0.06em", color: "#FFFFFF" }}>NEWS &amp; UPDATES</div>
-            </div>
-          </Card>
+          <PageTitleCard
+            title="News & Updates"
+            subtitle="Latest announcements, match reports & community updates"
+            borderColor={`${BRAND.magenta}40`}
+          />
           {(!news || news.length === 0) ? (
             <Card><div style={{ fontSize: 13, color: BRAND.muted, textAlign: "center", padding: 28 }}>No news articles published yet.</div></Card>
           ) : (
@@ -1822,22 +1851,20 @@
       };
       return (
         <div>
-          <Card style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 18, borderColor: `${BRAND.magenta}35` }}>
-            <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
-              <LTLogo size={58} />
-              <div>
-                <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", letterSpacing: "0.06em" }}>JOIN LTA — REGISTRATION</div>
-                <div style={{ fontSize: 12, color: BRAND.muted }}>Official Season 2026 Licensing &amp; Insurance</div>
-              </div>
-            </div>
-            <button onClick={onOpenPrivacy} style={{
-              display: "inline-flex", alignItems: "center", gap: 6, background: BRAND.surfaceAlt,
-              border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "8px 12px",
-              color: BRAND.text, fontSize: 11, fontWeight: 600, cursor: "pointer"
-            }}>
-              <Icon name="shield" size={14} color={BRAND.magentaLight} /> Read Privacy Policy
-            </button>
-          </Card>
+          <PageTitleCard
+            title="Membership & registration"
+            subtitle="Become a Touch player"
+            borderColor={`${BRAND.magenta}40`}
+            rightAction={
+              <button onClick={onOpenPrivacy} style={{
+                display: "inline-flex", alignItems: "center", gap: 6, background: BRAND.surfaceAlt,
+                border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "8px 12px",
+                color: BRAND.text, fontSize: 11, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap"
+              }}>
+                <Icon name="shield" size={14} color={BRAND.magentaLight} /> Privacy
+              </button>
+            }
+          />
           <div style={{ display: "grid", gridTemplateColumns: isDesktop ? `repeat(${Math.min(memberships.length || 3, 3)}, 1fr)` : "1fr", gap: 14 }}>
             {memberships.map(m => (
               <Card key={m.id} hover style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", borderColor: `${m.color || BRAND.border}50` }}>
@@ -1941,14 +1968,11 @@
       };
       return (
         <div>
-          <Card style={{ display: "flex", gap: 16, alignItems: "center", marginBottom: 18, borderColor: `${BRAND.magenta}40` }}>
-            <LTLogo size={64} />
-            <div>
-              <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.16em", color: BRAND.magentaLight, textTransform: "uppercase" }}>Federation of International Touch (FIT) Member</div>
-              <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 24, color: "#FFFFFF", letterSpacing: "0.06em" }}>ABOUT LTA</div>
-              <div style={{ fontSize: 12, color: BRAND.muted, marginTop: 2 }}>Developing Touch Football across Lebanon — Men, Women, Mixed &amp; Youth Divisions</div>
-            </div>
-          </Card>
+          <PageTitleCard
+            title="About Lebanon Touch"
+            subtitle="Governance, mission and contact"
+            borderColor={`${BRAND.magenta}40`}
+          />
           <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "1.1fr 1fr" : "1fr", gap: 16 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               <Card>
@@ -2895,18 +2919,16 @@
       ];
       return (
         <div>
-          <Card style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 18, borderColor: `${BRAND.leafGreen}45` }}>
-            <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
-              <LTLogo size={54} />
-              <div>
-                <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", letterSpacing: "0.06em" }}>LTA ADMIN SUITE</div>
-                <div style={{ fontSize: 12, color: BRAND.muted }}>Full Association Management · Phases 1, 2 &amp; 3 Active</div>
-              </div>
-            </div>
-            <button onClick={() => setAdminPass(null)} style={{ display: "inline-flex", alignItems: "center", gap: 5, background: `${BRAND.danger}18`, border: `1px solid ${BRAND.danger}40`, borderRadius: 8, padding: "8px 12px", color: BRAND.danger, fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
-              <Icon name="lock" size={13} /> Lock Portal
-            </button>
-          </Card>
+          <PageTitleCard
+            title="LTA ADMIN SUITE"
+            subtitle="Full Association Management · Phases 1, 2 & 3 Active"
+            borderColor={`${BRAND.leafGreen}45`}
+            rightAction={
+              <button onClick={() => setAdminPass(null)} style={{ display: "inline-flex", alignItems: "center", gap: 5, background: `${BRAND.danger}18`, border: `1px solid ${BRAND.danger}40`, borderRadius: 8, padding: "8px 12px", color: BRAND.danger, fontSize: 11, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>
+                <Icon name="lock" size={13} /> Lock Portal
+              </button>
+            }
+          />
           <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(2, 1fr)" : "1fr", gap: 12 }}>
             {tiles.map(t => (
               <Card key={t.id} hover onClick={() => setSub(t.id)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
