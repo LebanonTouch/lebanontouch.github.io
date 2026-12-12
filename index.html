@@ -3256,16 +3256,32 @@
                 </>
               )}
               {!isDesktop && (
-                <footer style={{ marginTop: 40, paddingTop: 22, borderTop: `1px solid ${BRAND.border}`, display: "flex", flexDirection: "column", justifyContent: "space-between", alignItems: "center", gap: 14 }}>
-                  <BrandLockup iconSize={34} titleSize={18} subSize={8} gap={10} onClick={() => navigateTo("home")} />
-                  <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 14, fontSize: 11, color: BRAND.muted }}>
-                    <button onClick={() => navigateTo("players")} style={{ background: "none", border: "none", color: BRAND.muted, fontSize: 11, cursor: "pointer" }}>Players</button>
-                    <button onClick={() => navigateTo("membership")} style={{ background: "none", border: "none", color: BRAND.muted, fontSize: 11, cursor: "pointer" }}>Join</button>
-                    <button onClick={() => navigateTo("about")} style={{ background: "none", border: "none", color: BRAND.muted, fontSize: 11, cursor: "pointer" }}>About &amp; Contact</button>
-                    <button onClick={() => navigateTo("privacy")} style={{ background: "none", border: "none", color: BRAND.muted, fontSize: 11, cursor: "pointer" }}>Privacy Policy</button>
-                    <a href={SOCIAL_LINKS.email} style={{ color: BRAND.muted, textDecoration: "none" }}>{SOCIAL_LINKS.emailRaw}</a>
+                <footer style={{ marginTop: 40, paddingTop: 22, borderTop: `1px solid ${BRAND.border}`, display: "flex", flexDirection: "column", gap: 18 }}>
+                  <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
+                    <div style={{ flexShrink: 0 }}>
+                      <BrandLockup iconSize={34} titleSize={17} subSize={7.6} gap={8} onClick={() => navigateTo("home")} />
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 10 }}>
+                      <SocialIconsBar size={14} compact />
+                      <button
+                        onClick={() => navigateTo("privacy")}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          color: screen === "privacy" ? BRAND.magentaLight : BRAND.muted,
+                          fontSize: 11,
+                          fontWeight: screen === "privacy" ? 700 : 500,
+                          cursor: "pointer",
+                          padding: 0
+                        }}
+                      >
+                        Privacy Policy
+                      </button>
+                    </div>
                   </div>
-                  <SocialIconsBar size={15} />
+                  <div style={{ textAlign: "center", fontSize: 10, color: BRAND.dim, letterSpacing: "0.06em" }}>
+                    © 2026 LEBANON TOUCH ASSOCIATION · ALL RIGHTS RESERVED · FIT MEMBER NATION
+                  </div>
                 </footer>
               )}
               </div>
