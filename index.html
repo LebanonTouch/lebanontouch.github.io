@@ -24,12 +24,15 @@
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body {
+    html, body, #root {
       margin: 0; padding: 0; background: #0B0F14; color: #F1F5F9;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
       max-width: 100%;
+      width: 100%;
+      height: 100%;
+      min-height: 100vh;
     }
     input, select, textarea, button { font-family: inherit; }
     .tabular { font-variant-numeric: tabular-nums; }
@@ -2944,6 +2947,82 @@
       );
     };
     // ─── MAIN APPLICATION SHELL ───────────────────────────────────────────────
+    class AppErrorBoundary extends React.Component {
+      constructor(props) {
+        super(props);
+        this.state = { hasError: false, errorMsg: "" };
+      }
+      static getDerivedStateFromError(error) {
+        return { hasError: true, errorMsg: error && error.message ? error.message : "Unexpected rendering error" };
+      }
+      render() {
+        if (this.state.hasError) {
+          return (
+            <div style={{ minHeight: "100vh", background: "#0B0F14", color: "#F1F5F9", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, textAlign: "center" }}>
+              <div style={{ maxWidth: 420, background: "#131922", border: "1px solid #334155", borderRadius: 16, padding: 24 }}>
+                <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 24, color: "#E05A9F", marginBottom: 8 }}>PORTAL RECOVERY</div>
+                <div style={{ fontSize: 12, color: "#94A3B8", marginBottom: 16 }}>{this.state.errorMsg}</div>
+                <button onClick={() => { try { localStorage.removeItem(CACHE_KEY); } catch {} window.location.reload(); }}
+                  style={{ padding: "10px 16px", background: "#C32F7F", color: "#FFFFFF", border: "none", borderRadius: 9, fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
+                  Reload Portal
+                </button>
+              </div>
+            </div>
+          );
+        }
+        return this.props.children;
+      }
+    }
+
+    const DEFAULT_PORTAL_DATA = {
+      players: [
+        { id: "p1", rank: 1, name: "Karim Haddad", memberId: "LTA-2026-001", photo: "KH", photoUrl: "", gender: "M", division: "Men Open", position: "Middle", club: "Beirut Tigers TC", city: "Beirut", age: 25, height: "179cm", weight: "76kg", joined: "2022", status: "active", tries: 34, touches: 142, points: 3250 },
+        { id: "p2", rank: 2, name: "Nour El-Khoury", memberId: "LTA-2026-002", photo: "NE", photoUrl: "", gender: "F", division: "Women Open", position: "Link", club: "Jounieh Wolves TC", city: "Jounieh", age: 23, height: "168cm", weight: "60kg", joined: "2023", status: "active", tries: 29, touches: 128, points: 3120 },
+        { id: "p3", rank: 3, name: "Tariq Mansour", memberId: "LTA-2026-003", photo: "TM", photoUrl: "", gender: "M", division: "Mixed Open", position: "Wing", club: "Tripoli Eagles TC", city: "Tripoli", age: 21, height: "182cm", weight: "78kg", joined: "2023", status: "active", tries: 27, touches: 115, points: 2980 }
+      ],
+      clubs: FALLBACK_CLUBS.map((name, idx) => ({
+        id: `c-${idx + 1}`,
+        name,
+        city: name.split(" ")[0],
+        status: "active",
+        logoUrl: "",
+        flag: ""
+      })),
+      tournaments: [
+        { id: "t1", name: "Lebanese National Touch Championship 2026", location: "Beirut", date: "2026-06-14", status: "ongoing", level: "national", flag: "Lebanon", format: "Pool + Knockout", teams: 8, divisions: "Men Open, Women Open, Mixed Open" },
+        { id: "t2", name: "Mediterranean Touch Cup", location: "Jounieh", date: "2026-09-20", status: "upcoming", level: "international", flag: "Lebanon", format: "Round Robin", teams: 6, divisions: "Men Open, Women Open, Mixed Open" }
+      ],
+      matches: [
+        { id: "m1", tournamentId: "t1", tournament: "Lebanese National Touch Championship 2026", round: "Round 1", division: "Men Open", home: "Beirut Tigers TC", away: "Jounieh Wolves TC", homeScore: 7, awayScore: 5, status: "done", date: "2026-06-14", time: "18:00", pitch: "Pitch 1", referee: "Rami Sayegh" },
+        { id: "m2", tournamentId: "t1", tournament: "Lebanese National Touch Championship 2026", round: "Round 1", division: "Women Open", home: "Tripoli Eagles TC", away: "Byblos Sharks TC", homeScore: 6, awayScore: 6, status: "done", date: "2026-06-14", time: "19:00", pitch: "Pitch 1", referee: "Maya Karam" }
+      ],
+      referees: [
+        { id: "r1", name: "Rami Sayegh", level: "FIT International", matches: 48, status: "available" },
+        { id: "r2", name: "Maya Karam", level: "Regional", matches: 31, status: "available" }
+      ],
+      news: [
+        { id: "n1", category: "Competitions", date: "2026-06-10", title: "2026 National Touch Championship Kicks Off in Beirut", summary: "Eight affiliated Lebanese clubs compete across Men Open, Women Open, and Mixed Open divisions.", body: "The Lebanon Touch Association officially opens the 2026 National Touch Championship in Beirut with live fixtures, standings, and athlete rankings." },
+        { id: "n2", category: "National Team", date: "2026-05-24", title: "Lebanon National Squads Prepare for International Calendar", summary: "Training camps underway in Beirut and Jounieh ahead of regional and FIT sanctioned fixtures.", body: "National coaching staff have confirmed training schedules for Men Open, Women Open, and Mixed Open squads." }
+      ],
+      highlights: [],
+      nationalTeam: [
+        { division: "Men Open", rank: "FIT Ranked", players: 16, nextMatch: "Mediterranean Touch Cup 2026", flag: "Lebanon" },
+        { division: "Women Open", rank: "FIT Ranked", players: 16, nextMatch: "Mediterranean Touch Cup 2026", flag: "Lebanon" },
+        { division: "Mixed Open", rank: "FIT Ranked", players: 16, nextMatch: "Mediterranean Touch Cup 2026", flag: "Lebanon" }
+      ],
+      stats: [
+        { label: "Registered Players", value: "240+", delta: "9 Official Divisions" },
+        { label: "Affiliated Clubs", value: "8", delta: "Across Lebanon" },
+        { label: "Sanctioned Matches", value: "64", delta: "Season 2026" },
+        { label: "FIT Member Nation", value: "LBN", delta: "Official Governing Body" }
+      ],
+      memberships: [
+        { id: "mem1", type: "Senior Athlete", price: 35, curr: "USD", color: "#C32F7F", features: ["Official 2026 LTA Player License", "National & Club Competition Eligibility", "LTA Group Sports Insurance Cover"] },
+        { id: "mem2", type: "Youth (U15 / U18)", price: 20, curr: "USD", color: "#22C55E", features: ["Youth Development Pathway License", "Junior National Selection Eligibility", "LTA Group Sports Insurance Cover"] },
+        { id: "mem3", type: "Referee & Official", price: 15, curr: "USD", color: "#FBBF24", features: ["FIT / LTA Referee Certification Track", "Official Match Appointments", "Annual Rulebook & Kit"] }
+      ]
+    };
+
     function App() {
       const [screen, setScreen] = useState("home");
       const [selectedPlayer, setSelectedPlayer] = useState(null);
@@ -2953,7 +3032,88 @@
       const isDesktop = useIsDesktop();
       const mainScrollRef = React.useRef(null);
       const [data, setData] = useState(() => {
-// ... existing code ... -->
+        try {
+          const cached = localStorage.getItem(CACHE_KEY);
+          if (cached) {
+            const parsed = JSON.parse(cached);
+            if (parsed && Array.isArray(parsed.players)) {
+              return { ...DEFAULT_PORTAL_DATA, ...parsed };
+            }
+          }
+        } catch (e) {}
+        return DEFAULT_PORTAL_DATA;
+      });
+
+      const fetchAllData = React.useCallback(async (silent = false) => {
+        if (!silent) setLoading(true);
+        try {
+          const res = await fetch(`${APPS_SCRIPT_URL}?action=getAllData`);
+          const json = await res.json();
+          if (json && json.ok) {
+            const nextData = {
+              players: Array.isArray(json.players) && json.players.length ? json.players : DEFAULT_PORTAL_DATA.players,
+              clubs: Array.isArray(json.clubs) && json.clubs.length ? json.clubs : DEFAULT_PORTAL_DATA.clubs,
+              tournaments: Array.isArray(json.tournaments) ? json.tournaments : DEFAULT_PORTAL_DATA.tournaments,
+              matches: Array.isArray(json.matches) ? json.matches : DEFAULT_PORTAL_DATA.matches,
+              referees: Array.isArray(json.referees) ? json.referees : DEFAULT_PORTAL_DATA.referees,
+              news: Array.isArray(json.news) ? json.news : DEFAULT_PORTAL_DATA.news,
+              highlights: Array.isArray(json.highlights) ? json.highlights : [],
+              nationalTeam: Array.isArray(json.nationalTeam) && json.nationalTeam.length ? json.nationalTeam : DEFAULT_PORTAL_DATA.nationalTeam,
+              stats: Array.isArray(json.stats) && json.stats.length ? json.stats : DEFAULT_PORTAL_DATA.stats,
+              memberships: Array.isArray(json.memberships) && json.memberships.length ? json.memberships : DEFAULT_PORTAL_DATA.memberships
+            };
+            setData(nextData);
+            try { localStorage.setItem(CACHE_KEY, JSON.stringify(nextData)); } catch (e) {}
+          }
+        } catch (err) {
+          // Keep cached or default data if offline/unreachable
+        } finally {
+          setLoading(false);
+          setTimeout(() => setSyncStatus(""), 1500);
+        }
+      }, []);
+
+      useEffect(() => {
+        let hasCache = false;
+        try { hasCache = !!localStorage.getItem(CACHE_KEY); } catch (e) {}
+        if (hasCache) {
+          setLoading(false);
+          fetchAllData(true);
+        } else {
+          fetchAllData(false);
+        }
+      }, [fetchAllData]);
+
+      const clubNames = useMemo(() => {
+        const list = (data.clubs || [])
+          .filter(c => String(c.status || "active").toLowerCase() !== "inactive" && !isExhibitionClub(c, c.name))
+          .map(c => c.name)
+          .filter(Boolean);
+        return list.length ? list : FALLBACK_CLUBS;
+      }, [data.clubs]);
+
+      const handlePhotoUpdated = (playerId, photoUrl) => {
+        setData(prev => {
+          const updated = {
+            ...prev,
+            players: prev.players.map(pl => String(pl.id) === String(playerId) ? { ...pl, photoUrl } : pl)
+          };
+          try { localStorage.setItem(CACHE_KEY, JSON.stringify(updated)); } catch (e) {}
+          return updated;
+        });
+      };
+
+      const navItems = [
+        { id: "home", label: "Home", icon: "home" },
+        { id: "players", label: "Players", icon: "users" },
+        { id: "clubs", label: "Clubs", icon: "clubs" },
+        { id: "tournaments", label: "Events", icon: "trophy" },
+        { id: "news", label: "News", icon: "news" },
+        { id: "membership", label: "Join", icon: "card" },
+        { id: "about", label: "About", icon: "info" },
+        { id: "admin", label: "Admin", icon: "settings" }
+      ];
+
       const navigateTo = (id) => {
         setSelectedPlayer(null);
         if (id !== "players") setClubPlayerFilter("all");
@@ -2970,7 +3130,7 @@
       }, [selectedPlayer, data.players]);
       return (
         <div style={{
-          height: isDesktop ? "100vh" : "auto",
+          height: isDesktop ? "100%" : "auto",
           minHeight: "100vh",
           overflow: isDesktop ? "hidden" : "visible",
           display: isDesktop ? "flex" : "block",
@@ -2984,7 +3144,7 @@
             display: isDesktop ? "flex" : "block",
             flex: isDesktop ? 1 : undefined,
             minHeight: isDesktop ? 0 : undefined,
-            height: isDesktop ? "calc(100vh - 3px)" : "auto",
+            height: isDesktop ? "calc(100% - 3px)" : "auto",
             overflow: isDesktop ? "hidden" : "visible",
             width: "100%",
             maxWidth: 1440,
@@ -2993,7 +3153,7 @@
           }}>
             {isDesktop && (
               <aside style={{
-                width: 272, flexShrink: 0, height: "100%",
+                width: 272, flexShrink: 0, height: "100%", minHeight: 0,
                 background: BRAND.surface, borderRight: `1px solid ${BRAND.border}`,
                 display: "flex", flexDirection: "column", justifyContent: "space-between",
                 padding: "22px 16px 20px", overflowY: "auto", overflowX: "hidden"
@@ -3059,6 +3219,7 @@
               style={{
                 flex: 1,
                 minWidth: 0,
+                minHeight: isDesktop ? 0 : undefined,
                 height: isDesktop ? "100%" : "auto",
                 overflowY: isDesktop ? "auto" : "visible",
                 overflowX: "hidden",
@@ -3134,7 +3295,11 @@
         </div>
       );
     }
-    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+    ReactDOM.createRoot(document.getElementById("root")).render(
+      <AppErrorBoundary>
+        <App />
+      </AppErrorBoundary>
+    );
   </script>
 </body>
 </html>
