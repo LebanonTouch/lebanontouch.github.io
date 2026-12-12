@@ -3051,8 +3051,23 @@
                     })}
                   </nav>
                 </div>
-                <div style={{ paddingTop: 16, borderTop: `1px solid ${BRAND.border}`, display: "flex", justifyContent: "center" }}>
+                <div style={{ paddingTop: 16, borderTop: `1px solid ${BRAND.border}`, display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
                   <SocialIconsBar size={14} compact />
+                  <button
+                    onClick={() => navigateTo("privacy")}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      color: screen === "privacy" ? BRAND.magentaLight : BRAND.muted,
+                      fontSize: 11,
+                      fontWeight: screen === "privacy" ? 700 : 500,
+                      cursor: "pointer",
+                      padding: "2px 6px",
+                      transition: "color 0.15s"
+                    }}
+                  >
+                    Privacy Policy
+                  </button>
                 </div>
               </aside>
             )}
@@ -3085,17 +3100,19 @@
                   {screen === "admin" && <Admin players={data.players} clubs={data.clubs} tournaments={data.tournaments} matches={data.matches} referees={data.referees} news={data.news} highlights={data.highlights} nationalTeam={data.nationalTeam} stats={data.stats} memberships={data.memberships} onRefresh={fetchAllData} setSyncStatus={setSyncStatus} />}
                 </>
               )}
-              <footer style={{ marginTop: 40, paddingTop: 22, borderTop: `1px solid ${BRAND.border}`, display: "flex", flexDirection: isDesktop ? "row" : "column", justifyContent: "space-between", alignItems: "center", gap: 14 }}>
-                <BrandLockup iconSize={34} titleSize={18} subSize={8} gap={10} onClick={() => navigateTo("home")} />
-                <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 14, fontSize: 11, color: BRAND.muted }}>
-                  <button onClick={() => navigateTo("players")} style={{ background: "none", border: "none", color: BRAND.muted, fontSize: 11, cursor: "pointer" }}>Players</button>
-                  <button onClick={() => navigateTo("membership")} style={{ background: "none", border: "none", color: BRAND.muted, fontSize: 11, cursor: "pointer" }}>Join</button>
-                  <button onClick={() => navigateTo("about")} style={{ background: "none", border: "none", color: BRAND.muted, fontSize: 11, cursor: "pointer" }}>About &amp; Contact</button>
-                  <button onClick={() => navigateTo("privacy")} style={{ background: "none", border: "none", color: BRAND.muted, fontSize: 11, cursor: "pointer" }}>Privacy Policy</button>
-                  <a href={SOCIAL_LINKS.email} style={{ color: BRAND.muted, textDecoration: "none" }}>{SOCIAL_LINKS.emailRaw}</a>
-                </div>
-                <SocialIconsBar size={15} />
-              </footer>
+              {!isDesktop && (
+                <footer style={{ marginTop: 40, paddingTop: 22, borderTop: `1px solid ${BRAND.border}`, display: "flex", flexDirection: "column", justifyContent: "space-between", alignItems: "center", gap: 14 }}>
+                  <BrandLockup iconSize={34} titleSize={18} subSize={8} gap={10} onClick={() => navigateTo("home")} />
+                  <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 14, fontSize: 11, color: BRAND.muted }}>
+                    <button onClick={() => navigateTo("players")} style={{ background: "none", border: "none", color: BRAND.muted, fontSize: 11, cursor: "pointer" }}>Players</button>
+                    <button onClick={() => navigateTo("membership")} style={{ background: "none", border: "none", color: BRAND.muted, fontSize: 11, cursor: "pointer" }}>Join</button>
+                    <button onClick={() => navigateTo("about")} style={{ background: "none", border: "none", color: BRAND.muted, fontSize: 11, cursor: "pointer" }}>About &amp; Contact</button>
+                    <button onClick={() => navigateTo("privacy")} style={{ background: "none", border: "none", color: BRAND.muted, fontSize: 11, cursor: "pointer" }}>Privacy Policy</button>
+                    <a href={SOCIAL_LINKS.email} style={{ color: BRAND.muted, textDecoration: "none" }}>{SOCIAL_LINKS.emailRaw}</a>
+                  </div>
+                  <SocialIconsBar size={15} />
+                </footer>
+              )}
             </main>
           </div>
           {!isDesktop && (
