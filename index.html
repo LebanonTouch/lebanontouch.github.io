@@ -2951,52 +2951,16 @@
       const [loading, setLoading] = useState(true);
       const [syncStatus, setSyncStatus] = useState("");
       const isDesktop = useIsDesktop();
+      const mainScrollRef = React.useRef(null);
       const [data, setData] = useState(() => {
-        try {
-          const cached = localStorage.getItem(CACHE_KEY);
-          if (cached) return JSON.parse(cached);
-        } catch {}
-        return { players: [], clubs: [], tournaments: [], matches: [], referees: [], highlights: [], nationalTeam: [], stats: [], memberships: [], news: [] };
-      });
-      const fetchAllData = async (silent = false) => {
-        if (!silent && data.players.length === 0) setLoading(true);
-        try {
-          const res = await fetch(`${APPS_SCRIPT_URL}?action=getAll&t=${Date.now()}`);
-          const json = await res.json();
-          if (json.ok && json.data) {
-            setData(json.data);
-            try { localStorage.setItem(CACHE_KEY, JSON.stringify(json.data)); } catch {}
-          }
-        } catch (err) {
-          console.warn("Could not reach Apps Script backend:", err);
-        } finally {
-          setLoading(false);
-          setTimeout(() => setSyncStatus(""), 1600);
-        }
-      };
-      useEffect(() => { fetchAllData(data.players.length > 0); }, []);
-      const clubNames = useMemo(() => {
-        const names = (data.clubs || []).map(c => c.name).filter(Boolean);
-        return names.length > 0 ? names : FALLBACK_CLUBS;
-      }, [data.clubs]);
-      const handlePhotoUpdated = (playerId, newPhotoUrl) => {
-        setData(prev => ({ ...prev, players: prev.players.map(p => String(p.id) === String(playerId) ? { ...p, photoUrl: newPhotoUrl } : p) }));
-        setSelectedPlayer(prev => prev && String(prev.id) === String(playerId) ? { ...prev, photoUrl: newPhotoUrl } : prev);
-      };
-      const navItems = [
-        { id: "home", icon: "home", label: "Home" },
-        { id: "players", icon: "users", label: "Players" },
-        { id: "clubs", icon: "clubs", label: "Clubs" },
-        { id: "tournaments", icon: "trophy", label: "Events" },
-        { id: "news", icon: "news", label: "News" },
-        { id: "membership", icon: "card", label: "Join" },
-        { id: "about", icon: "info", label: "About" },
-        { id: "admin", icon: "settings", label: "Admin" }
-      ];
+// ... existing code ... -->
       const navigateTo = (id) => {
         setSelectedPlayer(null);
         if (id !== "players") setClubPlayerFilter("all");
         setScreen(id);
+        if (mainScrollRef.current) {
+          mainScrollRef.current.scrollTo({ top: 0, behavior: "smooth" });
+        }
         window.scrollTo({ top: 0, behavior: "smooth" });
       };
       const handleOpenClubPlayers = (clubName) => { setClubPlayerFilter(clubName); setSelectedPlayer(null); setScreen("players"); };
@@ -3005,15 +2969,34 @@
         return data.players.find(p => String(p.id) === String(selectedPlayer.id)) || selectedPlayer;
       }, [selectedPlayer, data.players]);
       return (
-        <div style={{ minHeight: "100vh", background: BRAND.bg, color: BRAND.text, paddingBottom: isDesktop ? 32 : 88 }}>
-          <div style={{ height: 3, background: `linear-gradient(90deg, ${BRAND.magenta}, ${BRAND.leafGreen}, ${BRAND.magenta})`, position: "sticky", top: 0, zIndex: 50 }} />
-          <div style={{ display: isDesktop ? "flex" : "block", maxWidth: 1440, margin: "0 auto", alignItems: "flex-start" }}>
+        <div style={{
+          height: isDesktop ? "100vh" : "auto",
+          minHeight: "100vh",
+          overflow: isDesktop ? "hidden" : "visible",
+          display: isDesktop ? "flex" : "block",
+          flexDirection: isDesktop ? "column" : undefined,
+          background: BRAND.bg,
+          color: BRAND.text,
+          paddingBottom: isDesktop ? 0 : 88
+        }}>
+          <div style={{ height: 3, flexShrink: 0, background: `linear-gradient(90deg, ${BRAND.magenta}, ${BRAND.leafGreen}, ${BRAND.magenta})`, position: "sticky", top: 0, zIndex: 50 }} />
+          <div style={{
+            display: isDesktop ? "flex" : "block",
+            flex: isDesktop ? 1 : undefined,
+            minHeight: isDesktop ? 0 : undefined,
+            height: isDesktop ? "calc(100vh - 3px)" : "auto",
+            overflow: isDesktop ? "hidden" : "visible",
+            width: "100%",
+            maxWidth: 1440,
+            margin: "0 auto",
+            alignItems: "stretch"
+          }}>
             {isDesktop && (
               <aside style={{
-                width: 272, flexShrink: 0, position: "sticky", top: 3, height: "calc(100vh - 3px)",
+                width: 272, flexShrink: 0, height: "100%",
                 background: BRAND.surface, borderRight: `1px solid ${BRAND.border}`,
                 display: "flex", flexDirection: "column", justifyContent: "space-between",
-                padding: "22px 16px 20px", overflowY: "auto"
+                padding: "22px 16px 20px", overflowY: "auto", overflowX: "hidden"
               }}>
                 <div>
                   <div style={{ padding: "2px 6px 20px", borderBottom: `1px solid ${BRAND.border}`, marginBottom: 16 }}>
@@ -3071,7 +3054,18 @@
                 </div>
               </aside>
             )}
-            <main style={{ flex: 1, minWidth: 0, width: "100%", maxWidth: 1160, margin: "0 auto", padding: isDesktop ? "24px 28px" : "16px 14px", overflowX: "hidden" }}>
+            <main
+              ref={mainScrollRef}
+              style={{
+                flex: 1,
+                minWidth: 0,
+                height: isDesktop ? "100%" : "auto",
+                overflowY: isDesktop ? "auto" : "visible",
+                overflowX: "hidden",
+                width: "100%"
+              }}
+            >
+              <div style={{ width: "100%", maxWidth: 1160, margin: "0 auto", padding: isDesktop ? "24px 28px 40px" : "16px 14px" }}>
               {loading ? (
                 <div style={{ textAlign: "center", padding: "80px 20px" }}>
                   <div style={{ display: "flex", justifyContent: "center", marginBottom: 16 }}><LTLogo size={64} /></div>
@@ -3113,6 +3107,7 @@
                   <SocialIconsBar size={15} />
                 </footer>
               )}
+              </div>
             </main>
           </div>
           {!isDesktop && (
