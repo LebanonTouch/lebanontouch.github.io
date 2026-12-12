@@ -1,9 +1,15 @@
+<!--
+  Lebanon Touch Association (LTA) — Official Web Portal
+  Single-file React 18 + Tailwind CSS frontend connecting to the LTA Google Apps Script API.
+  Includes public pages (Home, Athletes, Clubs, Tournaments, News, Highlights, Membership, About, Privacy),
+  PIN-gated Athlete Medical Records & Self-Service Portal, and the LTA Admin Suite.
+-->
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Lebanon Touch Association — LTA Portal</title>
+  <title>Lebanon Touch Association — Official Portal</title>
   <meta name="description" content="Official National Governing Body for Touch Football in Lebanon. Live scores, standings, 9 divisions, athlete rankings, and club directory." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Lebanon Touch Association" />
@@ -42,6 +48,7 @@
 <body>
   <div id="root"></div>
   <script type="text/babel">
+// --- LTA Portal Configuration, API Endpoint & Local Cache Helpers ---
     const { useState, useEffect, useMemo } = React;
     // ─── CONFIGURATION ────────────────────────────────────────────────────────
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzr7Ze9dM2vXH-412RlL5zDI0jKKW4hpf21_CHSwDGxuU03XNLi5HCiJtIiXfMYGNVD/exec";
@@ -941,7 +948,7 @@ ${url}`;
               <button onClick={() => shareToWhatsApp(`🇱🇧 Lebanon Touch Association — Official Athlete Profile
 ${p.name} (${p.memberId})
 Division: ${p.division || "Open"} · Club: ${p.club}
-National Rank: #${p.rank} (${p.points} pts · ${p.tries} tries)`)}
+National Rank: #{p.points} pts · ${p.tries} tries)`)}
                 style={{ width: "100%", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, background: `${BRAND.leafGreen}18`, border: `1px solid ${BRAND.leafGreen}45`, borderRadius: 9, padding: "8px 10px", color: BRAND.leafLight, fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
                 <Icon name="share" size={13} /> Share Athlete Profile on WhatsApp
               </button>
@@ -1158,7 +1165,7 @@ National Rank: #${p.rank} (${p.points} pts · ${p.tries} tries)`)}
               <button onClick={() => { setSelectedT(null); setDivFilter("all"); }} style={{ display: "inline-flex", alignItems: "center", gap: 6, background: BRAND.surface, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "8px 14px", color: BRAND.text, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
                 <Icon name="chevronLeft" size={15} /> Back to Events
               </button>
-              <button onClick={() => shareToWhatsApp(`🏆 ${selectedT.name} (${selectedT.location} · ${selectedT.date})
+              <button onClick={() => shareToWhatsApp(`🏆 {selectedT.location} · ${selectedT.date})
 Follow live scores & standings on the Lebanon Touch Association Portal!`)}
                 style={{ display: "inline-flex", alignItems: "center", gap: 6, background: `${BRAND.leafGreen}18`, border: `1px solid ${BRAND.leafGreen}45`, borderRadius: 9, padding: "8px 12px", color: BRAND.leafLight, fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
                 <Icon name="share" size={13} /> Share Tournament
@@ -1349,8 +1356,8 @@ Follow live scores & standings on the Lebanon Touch Association Portal!`)}
                     </div>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 11, color: BRAND.muted, paddingTop: 8, borderTop: `1px solid ${BRAND.border}` }}>
                       <span>{m.round} {m.date ? `· ${m.date}` : ""} {m.time ? `· ${m.time}` : ""} {m.pitch ? `· ${m.pitch}` : ""}</span>
-                      <button onClick={() => shareToWhatsApp(`🏉 ${m.tournament} (${m.division})
-${m.home} ${m.homeScore ?? ""} vs ${m.awayScore ?? ""} ${m.away} (${String(m.status || "").toUpperCase()})`)}
+                      <button onClick={() => shareToWhatsApp(`🏉 {m.division})
+${m.home} ${m.homeScore ?? ""} vs ${m.awayScore ?? ""} {String(m.status || "").toUpperCase()})`)}
                         style={{ background: "none", border: "none", color: BRAND.leafLight, fontSize: 11, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4 }}>
                         <Icon name="share" size={12} /> Share
                       </button>
@@ -3084,3 +3091,4 @@ ${activeArticle.summary || ""}`)}
   </script>
 </body>
 </html>
+
