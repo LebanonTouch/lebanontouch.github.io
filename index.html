@@ -28,6 +28,8 @@
       margin: 0; padding: 0; background: #0B0F14; color: #F1F5F9;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      max-width: 100%;
     }
     input, select, textarea, button { font-family: inherit; }
     .tabular { font-variant-numeric: tabular-nums; }
@@ -1343,21 +1345,22 @@
         );
       }
       return (
-        <div>
+        <div style={{ width: "100%", maxWidth: "100%", overflowX: "hidden" }}>
           <Card style={{ display: "flex", gap: 14, alignItems: "center", marginBottom: 18, borderColor: `${BRAND.magenta}40` }}>
             <LTLogo size={56} />
-            <div>
+            <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 10, color: BRAND.magentaLight, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 3 }}>Official LTA Calendar</div>
               <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", letterSpacing: "0.06em" }}>COMPETITIONS &amp; EVENTS</div>
               <div style={{ fontSize: 12, color: BRAND.muted }}>{tournaments.length} tournaments · {matches.length} scheduled fixtures &amp; live standings</div>
             </div>
           </Card>
-          <div style={{ display: "flex", gap: 6, marginBottom: 14, background: BRAND.surface, border: `1px solid ${BRAND.border}`, borderRadius: 11, padding: 4, maxWidth: 460 }}>
+          <div style={{ display: "flex", gap: 6, marginBottom: 14, background: BRAND.surface, border: `1px solid ${BRAND.border}`, borderRadius: 11, padding: 4, width: "100%", maxWidth: 460 }}>
             {[["tournaments", "Tournaments"], ["calendar", `All Fixtures (${matches.length})`], ["standings", "Standings"]].map(([id, label]) => (
               <button key={id} onClick={() => setMainTab(id)} style={{
-                flex: 1, padding: "9px 10px", borderRadius: 8, border: "none",
+                flex: 1, minWidth: 0, padding: "9px 6px", borderRadius: 8, border: "none",
                 background: mainTab === id ? BRAND.magenta : "transparent",
-                color: mainTab === id ? "#FFFFFF" : BRAND.muted, fontSize: 11, fontWeight: 700, cursor: "pointer"
+                color: mainTab === id ? "#FFFFFF" : BRAND.muted, fontSize: 11, fontWeight: 700, cursor: "pointer",
+                whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis"
               }}>{label}</button>
             ))}
           </div>
@@ -1454,7 +1457,7 @@
           )}
           {mainTab === "tournaments" && (
             <>
-              <div className="no-scroll" style={{ display: "flex", gap: 6, marginBottom: 16, overflowX: "auto", paddingBottom: 4 }}>
+              <div className="no-scroll" style={{ display: "flex", gap: 6, marginBottom: 16, overflowX: "auto", paddingBottom: 4, maxWidth: "100%" }}>
                 {filters.map(f => (
                   <button key={f} onClick={() => setFilter(f)} style={{
                     padding: "6px 13px", borderRadius: 8, flexShrink: 0,
@@ -1464,19 +1467,25 @@
                   }}>{f}</button>
                 ))}
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(2, 1fr)" : "1fr", gap: 12 }}>
+              <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(2, minmax(0, 1fr))" : "minmax(0, 1fr)", gap: 12, width: "100%" }}>
                 {filtered.map(t => {
                   const count = matches.filter(m => String(m.tournamentId) === String(t.id) || String(m.tournament || "").trim() === String(t.name || "").trim()).length;
                   return (
-                    <Card key={t.id} hover>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
-                        <div style={{ display: "flex", gap: 10, alignItems: "center", flex: 1, marginRight: 8, minWidth: 0 }}>
-                          <LTLogo size={38} flag={t.flag} />
-                          <div style={{ minWidth: 0 }}>
-                            <div style={{ fontSize: 15, fontWeight: 700, color: "#FFFFFF" }}>{t.name}</div>
-                            <div style={{ display: "flex", gap: 10, flexWrap: "nowrap", alignItems: "center", marginTop: 4, fontSize: 11, color: BRAND.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                              <span style={{ display: "inline-flex", alignItems: "center", gap: 4, flexShrink: 0 }}><Icon name="pin" size={12} /> {t.location}</span>
-                              <span style={{ display: "inline-flex", alignItems: "center", gap: 4, flexShrink: 0 }}><Icon name="calendar" size={12} /> {t.date}</span>
+                    <Card key={t.id} hover style={{ width: "100%", minWidth: 0, padding: isDesktop ? "16px" : "14px" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8, marginBottom: 12 }}>
+                        <div style={{ display: "flex", gap: 10, alignItems: "flex-start", flex: 1, minWidth: 0 }}>
+                          <LTLogo size={36} flag={t.flag} />
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ fontSize: 15, fontWeight: 700, color: "#FFFFFF", lineHeight: 1.25, wordBreak: "break-word" }}>{t.name}</div>
+                            <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 6, fontSize: 11, color: BRAND.muted }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: 5, minWidth: 0 }}>
+                                <Icon name="pin" size={12} color={BRAND.muted} />
+                                <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.location}</span>
+                              </div>
+                              <div style={{ display: "flex", alignItems: "center", gap: 5, minWidth: 0 }}>
+                                <Icon name="calendar" size={12} color={BRAND.muted} />
+                                <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.date}</span>
+                              </div>
                             </div>
                           </div>
                         </div>
@@ -1484,7 +1493,7 @@
                           <Badge status={t.level} /><Badge status={t.status} />
                         </div>
                       </div>
-                      <div style={{ fontSize: 11, color: BRAND.magentaLight, fontWeight: 600, marginBottom: 12 }}>Divisions: {t.divisions}</div>
+                      <div style={{ fontSize: 11, color: BRAND.magentaLight, fontWeight: 600, marginBottom: 12, lineHeight: 1.4, wordBreak: "break-word" }}>Divisions: {t.divisions}</div>
                       <button onClick={() => setSelectedT(t)} style={{
                         width: "100%", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "10px",
                         background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9,
@@ -3025,7 +3034,7 @@
                 </div>
               </aside>
             )}
-            <main style={{ flex: 1, minWidth: 0, maxWidth: 1160, margin: "0 auto", padding: isDesktop ? "24px 28px" : "16px 14px" }}>
+            <main style={{ flex: 1, minWidth: 0, width: "100%", maxWidth: 1160, margin: "0 auto", padding: isDesktop ? "24px 28px" : "16px 14px", overflowX: "hidden" }}>
               {loading ? (
                 <div style={{ textAlign: "center", padding: "80px 20px" }}>
                   <div style={{ display: "flex", justifyContent: "center", marginBottom: 16 }}><LTLogo size={64} /></div>
