@@ -1618,6 +1618,14 @@
       const isDesktop = useIsDesktop();
       return (
         <div>
+          <div style={{ display: "flex", justifyContent: isDesktop ? "flex-start" : "center", alignItems: "center", padding: isDesktop ? "2px 0 20px" : "8px 0 20px" }}>
+            <BrandLockup
+              iconSize={isDesktop ? 54 : 52}
+              titleSize={isDesktop ? 28 : 26}
+              subSize={isDesktop ? 12 : 11.2}
+              gap={13}
+            />
+          </div>
           <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(4, 1fr)" : "1fr 1fr", gap: 12, marginBottom: 22 }}>
             {stats.map((s, idx) => {
               const iconNames = ["users", "trophy", "activity", "globe"];
@@ -3026,34 +3034,9 @@
         if (!selectedPlayer) return null;
         return data.players.find(p => String(p.id) === String(selectedPlayer.id)) || selectedPlayer;
       }, [selectedPlayer, data.players]);
-      const activeNavLabel = useMemo(() => {
-        if (currentSelectedPlayer) return "Athlete Profile";
-        if (screen === "privacy") return "Privacy Policy";
-        const found = navItems.find(n => n.id === screen);
-        return found ? found.label : "Lebanon Touch";
-      }, [currentSelectedPlayer, screen]);
       return (
         <div style={{ minHeight: "100vh", background: BRAND.bg, color: BRAND.text, paddingBottom: isDesktop ? 32 : 88 }}>
           <div style={{ height: 3, background: `linear-gradient(90deg, ${BRAND.magenta}, ${BRAND.leafGreen}, ${BRAND.magenta})`, position: "sticky", top: 0, zIndex: 50 }} />
-          {!isDesktop && (
-            <header style={{ position: "sticky", top: 3, zIndex: 40, background: "rgba(11, 15, 20, 0.94)", backdropFilter: "blur(12px)", borderBottom: `1px solid ${BRAND.border}` }}>
-              <div style={{ padding: "11px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span style={{ width: 8, height: 8, borderRadius: "50%", background: BRAND.magenta }} />
-                  <span style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, letterSpacing: "0.08em", color: "#FFFFFF", lineHeight: 1 }}>
-                    {activeNavLabel}
-                  </span>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  {syncStatus && <span style={{ fontSize: 10, fontWeight: 700, color: BRAND.leafLight, background: `${BRAND.leafGreen}20`, border: `1px solid ${BRAND.leafGreen}40`, padding: "4px 8px", borderRadius: 6 }}>{syncStatus}</span>}
-                  <button onClick={() => { setSyncStatus("Syncing..."); fetchAllData(true); }} title="Sync with Google Sheets"
-                    style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`, borderRadius: 8, padding: "6px 9px", color: BRAND.text, fontSize: 11, fontWeight: 600, cursor: "pointer" }}>
-                    <Icon name="refresh" size={13} color={BRAND.leafLight} />
-                  </button>
-                </div>
-              </div>
-            </header>
-          )}
           <div style={{ display: isDesktop ? "flex" : "block", maxWidth: 1440, margin: "0 auto", alignItems: "flex-start" }}>
             {isDesktop && (
               <aside style={{
@@ -3098,26 +3081,8 @@
                     })}
                   </nav>
                 </div>
-                <div style={{ paddingTop: 16, borderTop: `1px solid ${BRAND.border}`, display: "flex", flexDirection: "column", gap: 12 }}>
-                  <div style={{ background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 12, padding: "12px" }}>
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
-                      <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.1em", color: BRAND.leafLight, textTransform: "uppercase" }}>Season 2026 Live</span>
-                      <button onClick={() => { setSyncStatus("Syncing..."); fetchAllData(true); }} title="Sync with Google Sheets"
-                        style={{ display: "inline-flex", alignItems: "center", gap: 4, background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`, borderRadius: 6, padding: "4px 8px", color: BRAND.text, fontSize: 10, fontWeight: 600, cursor: "pointer" }}>
-                        <Icon name="refresh" size={11} color={BRAND.leafLight} /> Sync
-                      </button>
-                    </div>
-                    {syncStatus && <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.magentaLight, marginBottom: 6 }}>{syncStatus}</div>}
-                    <button onClick={() => navigateTo("membership")} style={{
-                      width: "100%", padding: "9px 10px", background: BRAND.magenta, border: "none",
-                      borderRadius: 8, color: "#FFFFFF", fontSize: 11, fontWeight: 700, cursor: "pointer", letterSpacing: "0.05em"
-                    }}>
-                      JOIN LTA · REGISTER
-                    </button>
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "center" }}>
-                    <SocialIconsBar size={14} compact />
-                  </div>
+                <div style={{ paddingTop: 16, borderTop: `1px solid ${BRAND.border}`, display: "flex", justifyContent: "center" }}>
+                  <SocialIconsBar size={14} compact />
                 </div>
               </aside>
             )}
