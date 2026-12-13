@@ -1964,8 +1964,6 @@
       return list.length ? { Default: list } : {};
     };
 
-    const SHOP_CART_STORAGE_KEY = "lta_shop_cart_v1";
-
     const Shop = ({ shop = [] }) => {
       const isDesktop = useIsDesktop();
       const [catFilter, setCatFilter] = useState("All");
@@ -1973,24 +1971,6 @@
       const [sizeFilter, setSizeFilter] = useState("All");
       const [selectedColors, setSelectedColors] = useState({});
       const [selectedSizes, setSelectedSizes] = useState({});
-      const [quantities, setQuantities] = useState({});
-      const [addedFeedback, setAddedFeedback] = useState({});
-      const [cartOpen, setCartOpen] = useState(false);
-      const [cart, setCart] = useState(() => {
-        try {
-          const saved = localStorage.getItem(SHOP_CART_STORAGE_KEY);
-          const parsed = saved ? JSON.parse(saved) : [];
-          return Array.isArray(parsed) ? parsed : [];
-        } catch {
-          return [];
-        }
-      });
-
-      useEffect(() => {
-        try {
-          localStorage.setItem(SHOP_CART_STORAGE_KEY, JSON.stringify(cart));
-        } catch {}
-      }, [cart]);
 
       const enrichedShop = useMemo(() => shop.map(item => {
         const variants = parseShopVariants(item);
@@ -2068,148 +2048,18 @@
         transition: "all 0.15s ease"
       });
 
-      const getShopRecipient = () => (
-        (typeof SOCIAL_LINKS !== "undefined" && SOCIAL_LINKS.emailRaw)
-          ? SOCIAL_LINKS.emailRaw
-          : "officiallbn@internationaltouch.org"
-      );
-
-      const getItemDeepLink = (itemId) => {
-        const baseUrl = window.location.href.split("#")[0].split("?")[0];
-        return itemId ? `${baseUrl}?page=shop&item=${encodeURIComponent(itemId)}` : baseUrl;
-      };
-
-      const launchMailtoOrder = (orderItems) => {
-        if (!orderItems || orderItems.length === 0) return;
-        const recipient = getShopRecipient();
-        const totalsByCurr = {};
-        orderItems.forEach(entry => {
-          const curr = entry.curr || "USD";
-          const lineTotal = (Number(entry.price) || 0) * (Number(entry.qty) || 1);
-          totalsByCurr[curr] = (totalsByCurr[curr] || 0) + lineTotal;
-        });
-        const totalSummary = Object.entries(totalsByCurr)
-          .map(([curr, amt]) => `${amt.toLocaleString()} ${curr}`)
-          .join(" + ");
-
-        const subject = orderItems.length === 1
-          ? `Lebanon Touch Shop Order: ${orderItems[0].name}${orderItems[0].size ? ` (${orderItems[0].size})` : ""}`
-          : `Lebanon Touch Shop Order (${orderItems.reduce((acc, i) => acc + (Number(i.qty) || 1), 0)} items)`;
-
-        const itemLines = orderItems.flatMap((entry, idx) => {
-          const qty = Number(entry.qty) || 1;
-          const unitPrice = Number(entry.price) || 0;
-          const curr = entry.curr || "USD";
-          const subtotal = unitPrice * qty;
-          return [
-            orderItems.length > 1 ? `Item ${idx + 1}:` : null,
-            `• Item: ${entry.name}${entry.id ? ` (ID: ${entry.id})` : ""}`,
-            entry.category ? `• Category: ${entry.category}` : null,
-            entry.color && entry.color !== "Default" ? `• Color: ${entry.color}` : null,
-            entry.size ? `• Size: ${entry.size}` : null,
-            `• Quantity: ${qty}`,
-            `• Unit Price: ${unitPrice.toLocaleString()} ${curr}`,
-            `• Subtotal: ${subtotal.toLocaleString()} ${curr}`,
-            `• Product Link: ${getItemDeepLink(entry.id)}`,
-            orderItems.length > 1 ? `` : null
-          ].filter(v => v !== null);
-        });
-
-        const body = [
-          `Hello Lebanon Touch Shop,`,
-          ``,
-          `I would like to place the following order:`,
-          ...itemLines,
-          `Total Amount: ${totalSummary}`,
-          ``,
-          `--- BUYER & DELIVERY DETAILS ---`,
-          `Full Name:`,
-          `Phone Number:`,
-          `Delivery Address:`,
+      const handleWhatsAppOrder = (item, chosenColor, chosenSize) => {
+        const msg = [
+          `🏉 *Lebanon Touch Shop Order*`,
+          `• *Item:* ${item.name}`,
+          chosenColor && chosenColor !== "Default" ? `• *Color:* ${chosenColor}` : null,
+          chosenSize ? `• *Size:* ${chosenSize}` : null,
+          `• *Price:* ${Number(item.price || 0).toLocaleString()} ${item.curr || "USD"}`,
           ``,
           `Please confirm availability and delivery details.`
-        ].join("
-");
-
-        window.location.href = `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        ].filter(Boolean).join("\n");
+        shareToWhatsApp(msg);
       };
-
-      const handleDirectEmailOrder = (item, chosenColor, chosenSize, qty) => {
-        launchMailtoOrder([{
-          id: item.id,
-          name: item.name,
-          category: item.category || "",
-          color: chosenColor && chosenColor !== "Default" ? chosenColor : "",
-          size: chosenSize || "",
-          price: Number(item.price || 0),
-          curr: item.curr || "USD",
-          qty: Math.max(1, Number(qty) || 1)
-        }]);
-      };
-
-      const handleAddToCart = (item, chosenColor, chosenSize, qty) => {
-        const cleanColor = chosenColor && chosenColor !== "Default" ? chosenColor : "";
-        const cleanSize = chosenSize || "";
-        const addQty = Math.max(1, Number(qty) || 1);
-        const key = `${item.id}::${cleanColor}::${cleanSize}`;
-
-        setCart(prev => {
-          const existingIdx = prev.findIndex(c => c.key === key);
-          if (existingIdx !== -1) {
-            const updated = [...prev];
-            updated[existingIdx] = {
-              ...updated[existingIdx],
-              qty: updated[existingIdx].qty + addQty
-            };
-            return updated;
-          }
-          return [
-            ...prev,
-            {
-              key,
-              id: item.id,
-              name: item.name,
-              category: item.category || "Apparel",
-              color: cleanColor,
-              size: cleanSize,
-              price: Number(item.price || 0),
-              curr: item.curr || "USD",
-              imageUrl: item.imageUrl || "",
-              qty: addQty
-            }
-          ];
-        });
-
-        setAddedFeedback(prev => ({ ...prev, [item.id]: true }));
-        setTimeout(() => {
-          setAddedFeedback(prev => ({ ...prev, [item.id]: false }));
-        }, 1200);
-      };
-
-      const updateCartQty = (key, delta) => {
-        setCart(prev => prev
-          .map(entry => entry.key === key ? { ...entry, qty: entry.qty + delta } : entry)
-          .filter(entry => entry.qty > 0)
-        );
-      };
-
-      const removeFromCart = (key) => {
-        setCart(prev => prev.filter(entry => entry.key !== key));
-      };
-
-      const cartItemCount = useMemo(
-        () => cart.reduce((sum, entry) => sum + (Number(entry.qty) || 0), 0),
-        [cart]
-      );
-
-      const cartTotalsByCurr = useMemo(() => {
-        const map = {};
-        cart.forEach(entry => {
-          const curr = entry.curr || "USD";
-          map[curr] = (map[curr] || 0) + (Number(entry.price) || 0) * (Number(entry.qty) || 1);
-        });
-        return map;
-      }, [cart]);
 
       const hasActiveFilters = catFilter !== "All" || colorFilter !== "All" || sizeFilter !== "All";
 
@@ -2219,37 +2069,6 @@
             title="Lebanon Touch Shop"
             subtitle="Order your Lebanon Touch apparel"
             borderColor={`${BRAND.magenta}40`}
-            rightAction={
-              <button
-                onClick={() => setCartOpen(true)}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 7,
-                  background: cartItemCount > 0 ? BRAND.magenta : BRAND.surfaceAlt,
-                  border: `1px solid ${cartItemCount > 0 ? BRAND.magenta : BRAND.borderLight}`,
-                  borderRadius: 10,
-                  padding: "9px 13px",
-                  color: "#FFFFFF",
-                  fontSize: 12,
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  whiteSpace: "nowrap"
-                }}
-              >
-                <Icon name="bag" size={15} />
-                <span>Cart</span>
-                <span className="tabular" style={{
-                  background: cartItemCount > 0 ? "rgba(0,0,0,0.28)" : BRAND.bg,
-                  borderRadius: 999,
-                  padding: "1px 7px",
-                  fontSize: 11,
-                  fontWeight: 800
-                }}>
-                  {cartItemCount}
-                </span>
-              </button>
-            }
           />
 
           <Card style={{ padding: "12px 14px", marginBottom: 14, borderColor: BRAND.borderLight }}>
@@ -2399,9 +2218,7 @@
                       ? selectedSizes[item.id]
                       : (sizesForColor[0] || ""));
 
-                const activeQty = Math.max(1, Number(quantities[item.id]) || 1);
                 const available = item.inStock !== false;
-                const justAdded = !!addedFeedback[item.id];
 
                 return (
                   <Card key={item.id} style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 0, overflow: "hidden", borderColor: BRAND.borderLight }}>
@@ -2511,38 +2328,13 @@
                             </div>
                           </div>
                         )}
-
-                        {available && (
-                          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10, paddingTop: 4 }}>
-                            <span style={{ fontSize: 10, fontWeight: 700, color: BRAND.dim, textTransform: "uppercase" }}>
-                              Quantity
-                            </span>
-                            <div style={{ display: "inline-flex", alignItems: "center", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 8, overflow: "hidden" }}>
-                              <button
-                                onClick={() => setQuantities(prev => ({ ...prev, [item.id]: Math.max(1, (Number(prev[item.id]) || 1) - 1) }))}
-                                style={{ width: 30, height: 28, background: "transparent", border: "none", color: BRAND.text, fontSize: 15, fontWeight: 700, cursor: "pointer" }}
-                              >
-                                −
-                              </button>
-                              <span className="tabular" style={{ minWidth: 28, textAlign: "center", fontSize: 12, fontWeight: 800, color: "#FFFFFF" }}>
-                                {activeQty}
-                              </span>
-                              <button
-                                onClick={() => setQuantities(prev => ({ ...prev, [item.id]: (Number(prev[item.id]) || 1) + 1 }))}
-                                style={{ width: 30, height: 28, background: "transparent", border: "none", color: BRAND.text, fontSize: 15, fontWeight: 700, cursor: "pointer" }}
-                              >
-                                +
-                              </button>
-                            </div>
-                          </div>
-                        )}
                       </div>
                     </div>
 
-                    <div style={{ padding: "0 16px 16px", display: "flex", flexDirection: "column", gap: 8 }}>
+                    <div style={{ padding: "0 16px 16px" }}>
                       <button
                         disabled={!available}
-                        onClick={() => handleAddToCart(item, activeColor, activeSize, activeQty)}
+                        onClick={() => handleWhatsAppOrder(item, activeColor, activeSize)}
                         style={{
                           width: "100%",
                           display: "inline-flex",
@@ -2550,168 +2342,23 @@
                           justifyContent: "center",
                           gap: 7,
                           padding: "10px 14px",
-                          background: !available ? BRAND.surfaceAlt : (justAdded ? BRAND.leafGreen : BRAND.magenta),
+                          background: available ? BRAND.leafGreen : BRAND.surfaceAlt,
                           border: "none",
                           borderRadius: 9,
                           color: available ? "#FFFFFF" : BRAND.dim,
                           fontSize: 12,
                           fontWeight: 700,
-                          cursor: available ? "pointer" : "not-allowed",
-                          transition: "background 0.15s ease"
+                          cursor: available ? "pointer" : "not-allowed"
                         }}
                       >
-                        <Icon name={justAdded ? "check" : "bag"} size={14} />
-                        {!available ? "Out of Stock" : (justAdded ? "Added to Cart" : `Add to Cart (${activeQty})`)}
+                        <Icon name="share" size={14} />
+                        {available ? "Order via WhatsApp" : "Out of Stock"}
                       </button>
-
-                      {available && (
-                        <button
-                          onClick={() => handleDirectEmailOrder(item, activeColor, activeSize, activeQty)}
-                          style={{
-                            width: "100%",
-                            display: "inline-flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            gap: 7,
-                            padding: "9px 14px",
-                            background: BRAND.surfaceAlt,
-                            border: `1px solid ${BRAND.borderLight}`,
-                            borderRadius: 9,
-                            color: BRAND.text,
-                            fontSize: 12,
-                            fontWeight: 700,
-                            cursor: "pointer"
-                          }}
-                        >
-                          <Icon name="mail" size={14} color={BRAND.magentaLight} />
-                          Order via Email
-                        </button>
-                      )}
                     </div>
                   </Card>
                 );
               })}
             </div>
-          )}
-
-          {cartOpen && (
-            <ModalShell onClose={() => setCartOpen(false)} maxWidth={500}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
-                  <Icon name="bag" size={18} color={BRAND.magentaLight} />
-                  <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", letterSpacing: "0.05em" }}>
-                    YOUR SHOPPING CART ({cartItemCount})
-                  </div>
-                </div>
-                <button onClick={() => setCartOpen(false)} style={{ background: "none", border: "none", color: BRAND.muted, cursor: "pointer", padding: 4 }}>
-                  <Icon name="x" size={18} />
-                </button>
-              </div>
-
-              {cart.length === 0 ? (
-                <div style={{ textAlign: "center", padding: "30px 14px" }}>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: "#FFFFFF", marginBottom: 6 }}>Your cart is empty</div>
-                  <div style={{ fontSize: 12, color: BRAND.muted, marginBottom: 16 }}>
-                    Select your preferred color, size, and quantity on any item to add it to your cart.
-                  </div>
-                  <button
-                    onClick={() => setCartOpen(false)}
-                    style={{ background: BRAND.magenta, border: "none", borderRadius: 9, padding: "9px 18px", color: "#FFFFFF", fontSize: 12, fontWeight: 700, cursor: "pointer" }}
-                  >
-                    Browse Apparel
-                  </button>
-                </div>
-              ) : (
-                <div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 16 }}>
-                    {cart.map(entry => {
-                      const lineTotal = (Number(entry.price) || 0) * (Number(entry.qty) || 1);
-                      return (
-                        <div key={entry.key} style={{ background: BRAND.bg, border: `1px solid ${BRAND.border}`, borderRadius: 11, padding: "11px 12px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-                          <div style={{ minWidth: 0, flex: 1 }}>
-                            <div style={{ fontSize: 13, fontWeight: 700, color: "#FFFFFF", marginBottom: 3 }}>{entry.name}</div>
-                            <div style={{ fontSize: 11, color: BRAND.muted, marginBottom: 4 }}>
-                              {[entry.color ? `Color: ${entry.color}` : null, entry.size ? `Size: ${entry.size}` : null].filter(Boolean).join(" · ") || entry.category}
-                            </div>
-                            <div className="tabular" style={{ fontSize: 12, fontWeight: 700, color: BRAND.leafLight }}>
-                              {Number(entry.price || 0).toLocaleString()} {entry.curr} each · Subtotal: {lineTotal.toLocaleString()} {entry.curr}
-                            </div>
-                          </div>
-
-                          <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-                            <div style={{ display: "inline-flex", alignItems: "center", background: BRAND.surface, border: `1px solid ${BRAND.borderLight}`, borderRadius: 8 }}>
-                              <button
-                                onClick={() => updateCartQty(entry.key, -1)}
-                                style={{ width: 26, height: 26, background: "transparent", border: "none", color: BRAND.text, fontSize: 14, fontWeight: 700, cursor: "pointer" }}
-                              >
-                                −
-                              </button>
-                              <span className="tabular" style={{ minWidth: 24, textAlign: "center", fontSize: 12, fontWeight: 800, color: "#FFFFFF" }}>
-                                {entry.qty}
-                              </span>
-                              <button
-                                onClick={() => updateCartQty(entry.key, 1)}
-                                style={{ width: 26, height: 26, background: "transparent", border: "none", color: BRAND.text, fontSize: 14, fontWeight: 700, cursor: "pointer" }}
-                              >
-                                +
-                              </button>
-                            </div>
-                            <button
-                              onClick={() => removeFromCart(entry.key)}
-                              title="Remove item"
-                              style={{ background: `${BRAND.danger}18`, border: `1px solid ${BRAND.danger}40`, borderRadius: 8, padding: "6px", color: BRAND.danger, cursor: "pointer" }}
-                            >
-                              <Icon name="trash" size={13} />
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  <div style={{ background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 11, padding: "12px 14px", marginBottom: 14, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: BRAND.muted, textTransform: "uppercase" }}>Estimated Total</span>
-                    <span className="tabular" style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: BRAND.leafLight }}>
-                      {Object.entries(cartTotalsByCurr).map(([curr, amt]) => `${amt.toLocaleString()} ${curr}`).join(" + ")}
-                    </span>
-                  </div>
-
-                  <div style={{ fontSize: 11, color: BRAND.muted, lineHeight: 1.5, marginBottom: 12 }}>
-                    Clicking below opens your email client addressed to <strong style={{ color: "#FFFFFF" }}>{getShopRecipient()}</strong> with your full order summary and a template for your Name, Phone Number, and Delivery Address.
-                  </div>
-
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <button
-                      onClick={() => setCart([])}
-                      style={{ padding: "11px 13px", background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, color: BRAND.muted, fontSize: 12, fontWeight: 700, cursor: "pointer" }}
-                    >
-                      Clear Cart
-                    </button>
-                    <button
-                      onClick={() => launchMailtoOrder(cart)}
-                      style={{
-                        flex: 1,
-                        display: "inline-flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: 7,
-                        padding: "11px 16px",
-                        background: BRAND.magenta,
-                        border: "none",
-                        borderRadius: 9,
-                        color: "#FFFFFF",
-                        fontSize: 12,
-                        fontWeight: 700,
-                        cursor: "pointer"
-                      }}
-                    >
-                      <Icon name="mail" size={15} />
-                      Checkout via Email ({cartItemCount})
-                    </button>
-                  </div>
-                </div>
-              )}
-            </ModalShell>
           )}
         </div>
       );
@@ -3525,7 +3172,7 @@
                   style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "10px 12px", fontSize: 13, color: BRAND.text, marginBottom: 9 }} />
                 <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: BRAND.text, marginBottom: 10, cursor: "pointer" }}>
                   <input type="checkbox" checked={shopModal.inStock !== false} onChange={e => setShopModal(s => ({ ...s, inStock: e.target.checked }))} />
-                  Available in stock for orders
+                  Available in stock for WhatsApp orders
                 </label>
                 <label style={{ display: "block", padding: "12px", border: `1px dashed ${BRAND.borderLight}`, borderRadius: 9, textAlign: "center", fontSize: 12, color: BRAND.muted, cursor: "pointer", marginBottom: 12 }}>
                   {shopFile ? `Selected Photo: ${shopFile.name}` : (shopModal.imageUrl ? "Replace Product Photo (PNG/JPG)" : "Upload Product Photo (PNG/JPG)")}
