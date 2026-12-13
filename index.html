@@ -1942,7 +1942,28 @@
         </div>
       );
     };
-    const Shop = () => {
+    const Shop = ({ shop = [] }) => {
+      const isDesktop = useIsDesktop();
+      const [catFilter, setCatFilter] = useState("All");
+      const [selectedSizes, setSelectedSizes] = useState({});
+
+      const categories = ["All", ...Array.from(new Set(shop.map(i => i.category).filter(Boolean)))];
+      const filtered = shop.filter(i => catFilter === "All" || i.category === catFilter);
+
+      const handleWhatsAppOrder = (item) => {
+        const sizes = Array.isArray(item.sizes) ? item.sizes : [];
+        const chosenSize = selectedSizes[item.id] || sizes[0] || "";
+        const msg = [
+          `🏉 *Lebanon Touch Shop Order*`,
+          `• *Item:* ${item.name}`,
+          chosenSize ? `• *Size:* ${chosenSize}` : null,
+          `• *Price:* ${Number(item.price || 0).toLocaleString()} ${item.curr || "USD"}`,
+          ``,
+          `Please confirm availability and delivery details.`
+        ].filter(Boolean).join("\n");
+        shareToWhatsApp(msg);
+      };
+
       return (
         <div>
           <PageTitleCard
@@ -1951,17 +1972,149 @@
             borderColor={`${BRAND.magenta}40`}
           />
 
-          <Card style={{ textAlign: "center", padding: "36px 20px", borderColor: BRAND.borderLight }}>
-            <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}>
-              <LTLogo size={54} />
+          {categories.length > 1 && (
+            <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 12, marginBottom: 4 }}>
+              {categories.map(cat => (
+                <button
+                  key={cat}
+                  onClick={() => setCatFilter(cat)}
+                  style={{
+                    background: catFilter === cat ? BRAND.magenta : BRAND.surface,
+                    border: `1px solid ${catFilter === cat ? BRAND.magenta : BRAND.borderLight}`,
+                    borderRadius: 20,
+                    padding: "6px 14px",
+                    color: "#FFFFFF",
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    whiteSpace: "nowrap"
+                  }}
+                >
+                  {cat}
+                </button>
+              ))}
             </div>
-            <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", letterSpacing: "0.06em", marginBottom: 6 }}>
-              OFFICIAL LTA MERCHANDISE &amp; KIT
+          )}
+
+          {filtered.length === 0 ? (
+            <Card style={{ textAlign: "center", padding: "36px 20px", borderColor: BRAND.borderLight }}>
+              <div style={{ display: "flex", justifyContent: "center", marginBottom: 14 }}>
+                <LTLogo size={54} />
+              </div>
+              <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", letterSpacing: "0.06em", marginBottom: 6 }}>
+                OFFICIAL LTA MERCHANDISE &amp; KIT
+              </div>
+              <div style={{ fontSize: 13, color: BRAND.muted, maxWidth: 440, margin: "0 auto", lineHeight: 1.6 }}>
+                Official jerseys, training tops, and Lebanon Touch supporter apparel will be listed here soon.
+              </div>
+            </Card>
+          ) : (
+            <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(3, 1fr)" : "1fr", gap: 14 }}>
+              {filtered.map(item => {
+                const sizes = Array.isArray(item.sizes) ? item.sizes : [];
+                const activeSize = selectedSizes[item.id] || sizes[0] || "";
+                const available = item.inStock !== false;
+
+                return (
+                  <Card key={item.id} style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 0, overflow: "hidden", borderColor: BRAND.borderLight }}>
+                    <div>
+                      <div style={{ position: "relative", width: "100%", height: 210, background: BRAND.bg, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+                        {item.imageUrl ? (
+                          <img src={item.imageUrl} alt={item.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                        ) : (
+                          <LTLogo size={56} />
+                        )}
+                        <span style={{
+                          position: "absolute", top: 10, left: 10,
+                          background: "rgba(10, 14, 23, 0.85)", border: `1px solid ${BRAND.borderLight}`,
+                          borderRadius: 6, padding: "3px 8px", fontSize: 10, fontWeight: 700, color: BRAND.muted, textTransform: "uppercase"
+                        }}>
+                          {item.category || "Apparel"}
+                        </span>
+                        {!available && (
+                          <span style={{
+                            position: "absolute", top: 10, right: 10,
+                            background: BRAND.danger, borderRadius: 6, padding: "3px 8px",
+                            fontSize: 10, fontWeight: 800, color: "#FFFFFF"
+                          }}>
+                            SOLD OUT
+                          </span>
+                        )}
+                      </div>
+
+                      <div style={{ padding: "14px 16px 8px" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8, marginBottom: 6 }}>
+                          <div style={{ fontSize: 15, fontWeight: 700, color: "#FFFFFF", lineHeight: 1.3 }}>{item.name}</div>
+                          <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: BRAND.leafLight, whiteSpace: "nowrap" }}>
+                            {Number(item.price || 0).toLocaleString()} {item.curr || "USD"}
+                          </div>
+                        </div>
+
+                        {item.description && (
+                          <div style={{ fontSize: 12, color: BRAND.muted, lineHeight: 1.5, marginBottom: 10 }}>
+                            {item.description}
+                          </div>
+                        )}
+
+                        {sizes.length > 0 && (
+                          <div style={{ marginBottom: 10 }}>
+                            <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.dim, textTransform: "uppercase", marginBottom: 5 }}>
+                              Select Size
+                            </div>
+                            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                              {sizes.map(sz => (
+                                <button
+                                  key={sz}
+                                  onClick={() => setSelectedSizes(prev => ({ ...prev, [item.id]: sz }))}
+                                  style={{
+                                    background: activeSize === sz ? `${BRAND.magenta}25` : BRAND.bg,
+                                    border: `1px solid ${activeSize === sz ? BRAND.magenta : BRAND.borderLight}`,
+                                    borderRadius: 6,
+                                    padding: "4px 10px",
+                                    color: activeSize === sz ? "#FFFFFF" : BRAND.muted,
+                                    fontSize: 11,
+                                    fontWeight: 700,
+                                    cursor: "pointer"
+                                  }}
+                                >
+                                  {sz}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div style={{ padding: "0 16px 16px" }}>
+                      <button
+                        disabled={!available}
+                        onClick={() => handleWhatsAppOrder(item)}
+                        style={{
+                          width: "100%",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: 7,
+                          padding: "10px 14px",
+                          background: available ? BRAND.leafGreen : BRAND.surfaceAlt,
+                          border: "none",
+                          borderRadius: 9,
+                          color: available ? "#FFFFFF" : BRAND.dim,
+                          fontSize: 12,
+                          fontWeight: 700,
+                          cursor: available ? "pointer" : "not-allowed"
+                        }}
+                      >
+                        <Icon name="share" size={14} />
+                        {available ? "Order via WhatsApp" : "Out of Stock"}
+                      </button>
+                    </div>
+                  </Card>
+                );
+              })}
             </div>
-            <div style={{ fontSize: 13, color: BRAND.muted, maxWidth: 440, margin: "0 auto", lineHeight: 1.6 }}>
-              Official jerseys, training tops, and Lebanon Touch supporter apparel will be available to order here soon.
-            </div>
-          </Card>
+          )}
         </div>
       );
     };
@@ -2095,8 +2248,11 @@
       </div>
     );
     // ─── FULL ADMIN SUITE (PHASE 3) ───────────────────────────────────────────
-    const Admin = ({ players, clubs, tournaments, matches, referees, news, highlights, nationalTeam, stats, memberships, onRefresh, setSyncStatus }) => {
+    const Admin = ({ players, clubs, tournaments, matches, referees, news, highlights, nationalTeam, stats, memberships, shop = [], onRefresh, setSyncStatus }) => {
       const [adminPass, setAdminPass] = useState(null);
+      const [shopModal, setShopModal] = useState(null);
+      const [shopFile, setShopFile] = useState(null);
+      const [savingShop, setSavingShop] = useState(false);
       const [passInput, setPassInput] = useState("");
       const [authErr, setAuthErr] = useState("");
       const [authLoading, setAuthLoading] = useState(false);
@@ -2681,6 +2837,109 @@
           </div>
         );
       }
+      // 4B. SHOP & MERCHANDISE MANAGER
+      if (sub === "shop") {
+        const handleSaveShopItem = async () => {
+          if (!shopModal || !shopModal.name.trim()) return alert("Enter item name.");
+          setSavingShop(true); setSyncStatus("Saving...");
+          try {
+            let b64 = "";
+            if (shopFile) b64 = await compressImageFile(shopFile, 720, 0.85);
+            const res = await postAction({
+              action: "saveShopItem",
+              pin: adminPass,
+              ...shopModal,
+              sizes: shopModal.sizesText,
+              existingImageUrl: shopModal.imageUrl || "",
+              imageBase64: b64
+            });
+            if (res.ok) { setSyncStatus("Saved"); setShopModal(null); setShopFile(null); await onRefresh(true); }
+            else { alert(res.error || "Failed to save item"); setSyncStatus(""); }
+          } catch { alert("Error uploading product photo."); setSyncStatus(""); }
+          finally { setSavingShop(false); }
+        };
+        const handleDeleteShopItem = async (id) => {
+          if (!confirm("Delete this shop item?")) return;
+          setSyncStatus("Deleting...");
+          const res = await postAction({ action: "deleteShopItem", pin: adminPass, id });
+          if (res.ok) { setSyncStatus("Deleted"); await onRefresh(true); }
+        };
+        return (
+          <div>
+            <BackBtn />
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+              <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF" }}>LTA SHOP ITEMS ({shop.length})</div>
+              <button
+                onClick={() => { setShopFile(null); setShopModal({ name: "", category: "Jerseys", price: 35, curr: "USD", sizesText: "S, M, L, XL", description: "", inStock: true, imageUrl: "" }); }}
+                style={{ display: "inline-flex", alignItems: "center", gap: 6, background: BRAND.leafGreen, border: "none", borderRadius: 9, padding: "9px 14px", color: "#FFFFFF", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
+              >
+                <Icon name="plus" size={14} /> ADD PRODUCT
+              </button>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(2, 1fr)" : "1fr", gap: 10 }}>
+              {shop.map(item => (
+                <Card key={item.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                    <div style={{ width: 54, height: 54, borderRadius: 9, overflow: "hidden", background: BRAND.bg, border: `1px solid ${BRAND.border}`, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      {item.imageUrl ? <img src={item.imageUrl} alt={item.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <LTLogo size={32} />}
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: "#FFFFFF" }}>{item.name}</div>
+                      <div style={{ fontSize: 11, color: BRAND.leafLight, fontWeight: 700 }}>{Number(item.price || 0).toLocaleString()} {item.curr} · {item.category}</div>
+                      <div style={{ fontSize: 10, color: BRAND.muted }}>Sizes: {(item.sizes || []).join(", ")} · {item.inStock ? "In Stock" : "Sold Out"}</div>
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", gap: 6 }}>
+                    <button
+                      onClick={() => { setShopFile(null); setShopModal({ ...item, sizesText: Array.isArray(item.sizes) ? item.sizes.join(", ") : (item.sizes || "S, M, L, XL") }); }}
+                      style={{ background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`, borderRadius: 6, padding: "6px 10px", color: BRAND.text, fontSize: 11, cursor: "pointer" }}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      onClick={() => handleDeleteShopItem(item.id)}
+                      style={{ background: `${BRAND.danger}18`, border: `1px solid ${BRAND.danger}45`, borderRadius: 6, padding: "6px 9px", color: BRAND.danger, fontSize: 11, cursor: "pointer" }}
+                    >
+                      <Icon name="trash" size={12} />
+                    </button>
+                  </div>
+                </Card>
+              ))}
+            </div>
+
+            {shopModal && (
+              <ModalShell onClose={() => setShopModal(null)} maxWidth={460}>
+                <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: "#FFFFFF", marginBottom: 12 }}>{shopModal.id ? "EDIT SHOP ITEM" : "NEW SHOP PRODUCT"}</div>
+                <input type="text" placeholder="Product Name (e.g. Official Lebanon Home Jersey)" value={shopModal.name} onChange={e => setShopModal(s => ({ ...s, name: e.target.value }))}
+                  style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "10px 12px", fontSize: 13, color: BRAND.text, marginBottom: 9 }} />
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginBottom: 9 }}>
+                  <input type="text" placeholder="Category" value={shopModal.category} onChange={e => setShopModal(s => ({ ...s, category: e.target.value }))}
+                    style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "10px", fontSize: 13, color: BRAND.text }} />
+                  <input type="number" placeholder="Price" value={shopModal.price} onChange={e => setShopModal(s => ({ ...s, price: e.target.value }))}
+                    style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "10px", fontSize: 13, color: BRAND.text }} />
+                  <input type="text" placeholder="USD / LBP" value={shopModal.curr} onChange={e => setShopModal(s => ({ ...s, curr: e.target.value }))}
+                    style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "10px", fontSize: 13, color: BRAND.text }} />
+                </div>
+                <input type="text" placeholder="Available Sizes (e.g. XS, S, M, L, XL)" value={shopModal.sizesText} onChange={e => setShopModal(s => ({ ...s, sizesText: e.target.value }))}
+                  style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "10px 12px", fontSize: 13, color: BRAND.text, marginBottom: 9 }} />
+                <textarea rows={3} placeholder="Description (fabric, fit, customization notes...)" value={shopModal.description} onChange={e => setShopModal(s => ({ ...s, description: e.target.value }))}
+                  style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "10px 12px", fontSize: 13, color: BRAND.text, marginBottom: 9 }} />
+                <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: BRAND.text, marginBottom: 10, cursor: "pointer" }}>
+                  <input type="checkbox" checked={shopModal.inStock !== false} onChange={e => setShopModal(s => ({ ...s, inStock: e.target.checked }))} />
+                  Available in stock for WhatsApp orders
+                </label>
+                <label style={{ display: "block", padding: "12px", border: `1px dashed ${BRAND.borderLight}`, borderRadius: 9, textAlign: "center", fontSize: 12, color: BRAND.muted, cursor: "pointer", marginBottom: 12 }}>
+                  {shopFile ? `Selected Photo: ${shopFile.name}` : (shopModal.imageUrl ? "Replace Product Photo (PNG/JPG)" : "Upload Product Photo (PNG/JPG)")}
+                  <input type="file" accept="image/*" onChange={e => setShopFile(e.target.files && e.target.files[0])} style={{ display: "none" }} />
+                </label>
+                <button onClick={handleSaveShopItem} disabled={savingShop} style={{ width: "100%", padding: "12px", background: BRAND.magenta, color: "#FFFFFF", border: "none", borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
+                  {savingShop ? "UPLOADING & SAVING..." : "SAVE SHOP ITEM"}
+                </button>
+              </ModalShell>
+            )}
+          </div>
+        );
+      }
       // 5. NATIONAL SQUADS, STATS, HIGHLIGHTS & MEMBERSHIP TIERS
       if (sub === "content") {
         const handleSaveSquad = async () => {
@@ -2939,6 +3198,7 @@
         { id: "matches", icon: "trophy", title: "Tournaments & Fixtures", desc: `${tournaments.length} events · ${matches.length} matches & scores`, badge: "LIVE" },
         { id: "news", icon: "news", title: "News & Updates", desc: `${news.length} articles · Publish & edit bulletins`, badge: "CMS" },
         { id: "media", icon: "camera", title: "Clubs & Media", desc: `${clubs.length} clubs · Crests & athlete photos`, badge: "MEDIA" },
+        { id: "shop", icon: "bag", title: "Shop & Apparel", desc: `${shop.length} items · Manage products & photos`, badge: "SHOP" },
         { id: "requests", icon: "clipboard", title: "Approvals & Inbox", desc: `${pendingRequests.length} requests · ${unreadMessages.length} unread messages`, badge: pendingRequests.length + unreadMessages.length },
         { id: "content", icon: "flame", title: "Squads, Stats & Tiers", desc: "National teams, KPI cards, highlights, pricing", badge: "EDIT" },
         { id: "referees", icon: "whistle", title: "Referees", desc: `${referees.length} certified officials`, badge: "REFS" },
@@ -3044,7 +3304,8 @@
         { id: "mem1", type: "Senior Athlete", price: 35, curr: "USD", color: "#C32F7F", features: ["Official 2026 LTA Player License", "National & Club Competition Eligibility", "LTA Group Sports Insurance Cover"] },
         { id: "mem2", type: "Youth (U15 / U18)", price: 20, curr: "USD", color: "#22C55E", features: ["Youth Development Pathway License", "Junior National Selection Eligibility", "LTA Group Sports Insurance Cover"] },
         { id: "mem3", type: "Referee & Official", price: 15, curr: "USD", color: "#FBBF24", features: ["FIT / LTA Referee Certification Track", "Official Match Appointments", "Annual Rulebook & Kit"] }
-      ]
+      ],
+      shop: []
     };
 
     function App() {
@@ -3084,7 +3345,8 @@
               highlights: Array.isArray(json.highlights) ? json.highlights : [],
               nationalTeam: Array.isArray(json.nationalTeam) && json.nationalTeam.length ? json.nationalTeam : DEFAULT_PORTAL_DATA.nationalTeam,
               stats: Array.isArray(json.stats) && json.stats.length ? json.stats : DEFAULT_PORTAL_DATA.stats,
-              memberships: Array.isArray(json.memberships) && json.memberships.length ? json.memberships : DEFAULT_PORTAL_DATA.memberships
+              memberships: Array.isArray(json.memberships) && json.memberships.length ? json.memberships : DEFAULT_PORTAL_DATA.memberships,
+              shop: Array.isArray(json.shop) ? json.shop : []
             };
             setData(nextData);
             try { localStorage.setItem(CACHE_KEY, JSON.stringify(nextData)); } catch (e) {}
@@ -3274,11 +3536,11 @@
                   {screen === "clubs" && <Clubs clubs={data.clubs} players={data.players} onSelectClubPlayers={handleOpenClubPlayers} />}
                   {screen === "tournaments" && <Tournaments tournaments={data.tournaments} matches={data.matches} clubs={data.clubs} />}
                   {screen === "news" && <News news={data.news} />}
-                  {screen === "shop" && <Shop />}
+                  {screen === "shop" && <Shop shop={data.shop} />}
                   {screen === "membership" && <Membership memberships={data.memberships} clubNames={clubNames} setSyncStatus={setSyncStatus} onOpenPrivacy={() => navigateTo("privacy")} />}
                   {screen === "about" && <AboutAndContact setSyncStatus={setSyncStatus} onOpenPrivacy={() => navigateTo("privacy")} />}
                   {screen === "privacy" && <PrivacyPolicy />}
-                  {screen === "admin" && <Admin players={data.players} clubs={data.clubs} tournaments={data.tournaments} matches={data.matches} referees={data.referees} news={data.news} highlights={data.highlights} nationalTeam={data.nationalTeam} stats={data.stats} memberships={data.memberships} onRefresh={fetchAllData} setSyncStatus={setSyncStatus} />}
+                  {screen === "admin" && <Admin players={data.players} clubs={data.clubs} tournaments={data.tournaments} matches={data.matches} referees={data.referees} news={data.news} highlights={data.highlights} nationalTeam={data.nationalTeam} stats={data.stats} memberships={data.memberships} shop={data.shop} onRefresh={fetchAllData} setSyncStatus={setSyncStatus} />}
                 </>
               )}
               {!isDesktop && (
