@@ -2150,8 +2150,7 @@
           `Phone / WhatsApp: ${phone}`,
           `Delivery Address: ${address}`,
           notes ? `Notes: ${notes}` : null
-        ].filter(v => v !== null).join("
-");
+        ].filter(v => v !== null).join("\n");
 
         const subject = items.length === 1
           ? `Shop Order [${orderRef}]: ${items[0].name}${items[0].size ? ` (${items[0].size})` : ""} ×${totalQty}`
