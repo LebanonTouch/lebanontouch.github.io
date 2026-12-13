@@ -1942,20 +1942,130 @@
         </div>
       );
     };
+    const parseShopVariants = (item) => {
+      if (item && item.variants && typeof item.variants === "object" && !Array.isArray(item.variants) && Object.keys(item.variants).length > 0) {
+        return item.variants;
+      }
+      const raw = Array.isArray(item?.sizes) ? item.sizes.join(", ") : String(item?.sizes || "").trim();
+      if (!raw) return {};
+      if (raw.includes(":")) {
+        const map = {};
+        raw.split("|").forEach(seg => {
+          const idx = seg.indexOf(":");
+          if (idx !== -1) {
+            const color = seg.slice(0, idx).trim();
+            const list = seg.slice(idx + 1).split(",").map(s => s.trim()).filter(Boolean);
+            if (color && list.length) map[color] = list;
+          }
+        });
+        return map;
+      }
+      const list = raw.split(",").map(s => s.trim()).filter(Boolean);
+      return list.length ? { Default: list } : {};
+    };
+
     const Shop = ({ shop = [] }) => {
       const isDesktop = useIsDesktop();
       const [catFilter, setCatFilter] = useState("All");
+      const [colorFilter, setColorFilter] = useState("All");
+      const [sizeFilter, setSizeFilter] = useState("All");
+      const [selectedColors, setSelectedColors] = useState({});
       const [selectedSizes, setSelectedSizes] = useState({});
 
-      const categories = ["All", ...Array.from(new Set(shop.map(i => i.category).filter(Boolean)))];
-      const filtered = shop.filter(i => catFilter === "All" || i.category === catFilter);
+      const enrichedShop = useMemo(() => shop.map(item => {
+        const variants = parseShopVariants(item);
+        const colorKeys = Object.keys(variants).filter(c => c !== "Default");
+        return { ...item, _variants: variants, _colors: colorKeys };
+      }), [shop]);
 
-      const handleWhatsAppOrder = (item) => {
-        const sizes = Array.isArray(item.sizes) ? item.sizes : [];
-        const chosenSize = selectedSizes[item.id] || sizes[0] || "";
+      const categories = useMemo(
+        () => ["All", ...Array.from(new Set(enrichedShop.map(i => i.category).filter(Boolean)))],
+        [enrichedShop]
+      );
+
+      const categoryScoped = useMemo(
+        () => enrichedShop.filter(i => catFilter === "All" || i.category === catFilter),
+        [enrichedShop, catFilter]
+      );
+
+      const allColors = useMemo(() => {
+        const set = new Set();
+        categoryScoped.forEach(item => {
+          item._colors.forEach(c => {
+            if (sizeFilter === "All" || (item._variants[c] || []).includes(sizeFilter)) {
+              set.add(c);
+            }
+          });
+        });
+        if (colorFilter !== "All") set.add(colorFilter);
+        return ["All", ...Array.from(set)];
+      }, [categoryScoped, sizeFilter, colorFilter]);
+
+      const allSizes = useMemo(() => {
+        const set = new Set();
+        categoryScoped.forEach(item => {
+          Object.entries(item._variants).forEach(([c, szList]) => {
+            if (colorFilter === "All" || c === colorFilter) {
+              (szList || []).forEach(sz => set.add(sz));
+            }
+          });
+        });
+        if (sizeFilter !== "All") set.add(sizeFilter);
+        const order = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "XXXL", "One Size"];
+        const sorted = Array.from(set).sort((a, b) => {
+          const ia = order.indexOf(a.toUpperCase());
+          const ib = order.indexOf(b.toUpperCase());
+          if (ia !== -1 && ib !== -1) return ia - ib;
+          if (ia !== -1) return -1;
+          if (ib !== -1) return 1;
+          return a.localeCompare(b);
+        });
+        return ["All", ...sorted];
+      }, [categoryScoped, colorFilter, sizeFilter]);
+
+      const filtered = useMemo(() => categoryScoped.filter(item => {
+        const entries = Object.entries(item._variants);
+        if (entries.length === 0) {
+          return colorFilter === "All" && sizeFilter === "All";
+        }
+        return entries.some(([c, szList]) => {
+          const colorOk = colorFilter === "All" || c === colorFilter;
+          const sizeOk = sizeFilter === "All" || (szList || []).includes(sizeFilter);
+          return colorOk && sizeOk;
+        });
+      }), [categoryScoped, colorFilter, sizeFilter]);
+
+      const getColorSwatch = (name) => {
+        const key = String(name || "").trim().toLowerCase();
+        const map = {
+          black: "#181C24",
+          white: "#F8FAFC",
+          gray: "#7C8594",
+          grey: "#7C8594",
+          charcoal: "#363C48",
+          navy: "#162A4C",
+          blue: "#2563EB",
+          red: "#DC2626",
+          crimson: "#B91C1C",
+          maroon: "#7F1D1D",
+          green: "#16A34A",
+          "forest green": "#166534",
+          cedar: "#15803D",
+          gold: "#EAB308",
+          yellow: "#FACC15",
+          sand: "#D6C7B2",
+          beige: "#E5D7C1",
+          magenta: "#D91B60",
+          pink: "#EC4899"
+        };
+        return map[key] || BRAND.magenta;
+      };
+
+      const handleWhatsAppOrder = (item, chosenColor, chosenSize) => {
         const msg = [
           `🏉 *Lebanon Touch Shop Order*`,
           `• *Item:* ${item.name}`,
+          chosenColor && chosenColor !== "Default" ? `• *Color:* ${chosenColor}` : null,
           chosenSize ? `• *Size:* ${chosenSize}` : null,
           `• *Price:* ${Number(item.price || 0).toLocaleString()} ${item.curr || "USD"}`,
           ``,
@@ -1963,6 +2073,8 @@
         ].filter(Boolean).join("\n");
         shareToWhatsApp(msg);
       };
+
+      const hasActiveFilters = catFilter !== "All" || colorFilter !== "All" || sizeFilter !== "All";
 
       return (
         <div>
@@ -1972,29 +2084,132 @@
             borderColor={`${BRAND.magenta}40`}
           />
 
-          {categories.length > 1 && (
-            <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 12, marginBottom: 4 }}>
-              {categories.map(cat => (
-                <button
-                  key={cat}
-                  onClick={() => setCatFilter(cat)}
-                  style={{
-                    background: catFilter === cat ? BRAND.magenta : BRAND.surface,
-                    border: `1px solid ${catFilter === cat ? BRAND.magenta : BRAND.borderLight}`,
-                    borderRadius: 20,
-                    padding: "6px 14px",
-                    color: "#FFFFFF",
-                    fontSize: 12,
-                    fontWeight: 700,
-                    cursor: "pointer",
-                    whiteSpace: "nowrap"
-                  }}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-          )}
+          <Card style={{ padding: "12px 14px", marginBottom: 14, borderColor: BRAND.borderLight }}>
+            {categories.length > 1 && (
+              <div style={{ display: "flex", alignItems: "center", gap: 8, overflowX: "auto", paddingBottom: (allColors.length > 1 || allSizes.length > 1) ? 10 : 0, marginBottom: (allColors.length > 1 || allSizes.length > 1) ? 10 : 0, borderBottom: (allColors.length > 1 || allSizes.length > 1) ? `1px solid ${BRAND.border}` : "none" }}>
+                <span style={{ fontSize: 10, fontWeight: 800, color: BRAND.dim, textTransform: "uppercase", letterSpacing: "0.06em", minWidth: 58 }}>
+                  Category
+                </span>
+                {categories.map(cat => (
+                  <button
+                    key={cat}
+                    onClick={() => { setCatFilter(cat); setColorFilter("All"); setSizeFilter("All"); }}
+                    style={{
+                      background: catFilter === cat ? BRAND.magenta : BRAND.bg,
+                      border: `1px solid ${catFilter === cat ? BRAND.magenta : BRAND.borderLight}`,
+                      borderRadius: 20,
+                      padding: "5px 13px",
+                      color: catFilter === cat ? "#FFFFFF" : BRAND.muted,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      whiteSpace: "nowrap"
+                    }}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {allColors.length > 1 && (
+              <div style={{ display: "flex", alignItems: "center", gap: 8, overflowX: "auto", paddingBottom: allSizes.length > 1 ? 10 : 0, marginBottom: allSizes.length > 1 ? 10 : 0, borderBottom: allSizes.length > 1 ? `1px solid ${BRAND.border}` : "none" }}>
+                <span style={{ fontSize: 10, fontWeight: 800, color: BRAND.dim, textTransform: "uppercase", letterSpacing: "0.06em", minWidth: 58 }}>
+                  Color
+                </span>
+                {allColors.map(col => {
+                  const active = colorFilter === col;
+                  return (
+                    <button
+                      key={col}
+                      onClick={() => {
+                        const nextColor = active && col !== "All" ? "All" : col;
+                        setColorFilter(nextColor);
+                        if (nextColor !== "All" && sizeFilter !== "All") {
+                          const stillValid = categoryScoped.some(i => (i._variants[nextColor] || []).includes(sizeFilter));
+                          if (!stillValid) setSizeFilter("All");
+                        }
+                      }}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                        background: active ? `${BRAND.magenta}25` : BRAND.bg,
+                        border: `1px solid ${active ? BRAND.magenta : BRAND.borderLight}`,
+                        borderRadius: 20,
+                        padding: "5px 12px",
+                        color: active ? "#FFFFFF" : BRAND.muted,
+                        fontSize: 11,
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        whiteSpace: "nowrap"
+                      }}
+                    >
+                      {col !== "All" && (
+                        <span style={{
+                          width: 10, height: 10, borderRadius: "50%",
+                          background: getColorSwatch(col),
+                          border: "1px solid rgba(255,255,255,0.45)",
+                          flexShrink: 0
+                        }} />
+                      )}
+                      {col === "All" ? "All Colors" : col}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {allSizes.length > 1 && (
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, overflowX: "auto", flex: 1 }}>
+                  <span style={{ fontSize: 10, fontWeight: 800, color: BRAND.dim, textTransform: "uppercase", letterSpacing: "0.06em", minWidth: 58 }}>
+                    Size
+                  </span>
+                  {allSizes.map(sz => {
+                    const active = sizeFilter === sz;
+                    return (
+                      <button
+                        key={sz}
+                        onClick={() => setSizeFilter(active && sz !== "All" ? "All" : sz)}
+                        style={{
+                          background: active ? BRAND.leafGreen : BRAND.bg,
+                          border: `1px solid ${active ? BRAND.leafGreen : BRAND.borderLight}`,
+                          borderRadius: 8,
+                          padding: "4px 11px",
+                          color: active ? "#FFFFFF" : BRAND.muted,
+                          fontSize: 11,
+                          fontWeight: 700,
+                          cursor: "pointer",
+                          whiteSpace: "nowrap"
+                        }}
+                      >
+                        {sz === "All" ? "All Sizes" : sz}
+                      </button>
+                    );
+                  })}
+                </div>
+                {hasActiveFilters && (
+                  <button
+                    onClick={() => { setCatFilter("All"); setColorFilter("All"); setSizeFilter("All"); }}
+                    style={{
+                      background: "none",
+                      border: `1px solid ${BRAND.borderLight}`,
+                      borderRadius: 8,
+                      padding: "4px 10px",
+                      color: BRAND.muted,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      whiteSpace: "nowrap"
+                    }}
+                  >
+                    Reset Filters
+                  </button>
+                )}
+              </div>
+            )}
+          </Card>
 
           {filtered.length === 0 ? (
             <Card style={{ textAlign: "center", padding: "36px 20px", borderColor: BRAND.borderLight }}>
@@ -2002,17 +2217,51 @@
                 <LTLogo size={54} />
               </div>
               <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", letterSpacing: "0.06em", marginBottom: 6 }}>
-                OFFICIAL LTA MERCHANDISE &amp; KIT
+                {hasActiveFilters ? "NO MATCHING ITEMS IN THIS COLOR / SIZE" : "OFFICIAL LTA MERCHANDISE & KIT"}
               </div>
               <div style={{ fontSize: 13, color: BRAND.muted, maxWidth: 440, margin: "0 auto", lineHeight: 1.6 }}>
-                Official jerseys, training tops, and Lebanon Touch supporter apparel will be listed here soon.
+                {hasActiveFilters
+                  ? "Try clearing the active color or size filter to see all available apparel."
+                  : "Official jerseys, training tops, and Lebanon Touch supporter apparel will be listed here soon."}
               </div>
+              {hasActiveFilters && (
+                <button
+                  onClick={() => { setCatFilter("All"); setColorFilter("All"); setSizeFilter("All"); }}
+                  style={{
+                    marginTop: 14, background: BRAND.magenta, border: "none", borderRadius: 8,
+                    padding: "8px 16px", color: "#FFFFFF", fontSize: 12, fontWeight: 700, cursor: "pointer"
+                  }}
+                >
+                  Show All Items
+                </button>
+              )}
             </Card>
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(3, 1fr)" : "1fr", gap: 14 }}>
               {filtered.map(item => {
-                const sizes = Array.isArray(item.sizes) ? item.sizes : [];
-                const activeSize = selectedSizes[item.id] || sizes[0] || "";
+                const variantKeys = Object.keys(item._variants);
+                const hasRealColors = item._colors.length > 0;
+                const matchingColors = hasRealColors
+                  ? item._colors.filter(c => sizeFilter === "All" || (item._variants[c] || []).includes(sizeFilter))
+                  : [];
+                const activeColor = hasRealColors
+                  ? (colorFilter !== "All" && matchingColors.includes(colorFilter)
+                      ? colorFilter
+                      : (selectedColors[item.id] && matchingColors.includes(selectedColors[item.id])
+                          ? selectedColors[item.id]
+                          : (matchingColors[0] || item._colors[0])))
+                  : (variantKeys[0] || "");
+
+                const sizesForColor = activeColor && item._variants[activeColor]
+                  ? item._variants[activeColor]
+                  : [];
+
+                const activeSize = (sizeFilter !== "All" && sizesForColor.includes(sizeFilter))
+                  ? sizeFilter
+                  : (selectedSizes[item.id] && sizesForColor.includes(selectedSizes[item.id])
+                      ? selectedSizes[item.id]
+                      : (sizesForColor[0] || ""));
+
                 const available = item.inStock !== false;
 
                 return (
@@ -2056,13 +2305,61 @@
                           </div>
                         )}
 
-                        {sizes.length > 0 && (
+                        {hasRealColors && (
                           <div style={{ marginBottom: 10 }}>
                             <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.dim, textTransform: "uppercase", marginBottom: 5 }}>
-                              Select Size
+                              Color: <span style={{ color: "#FFFFFF" }}>{activeColor}</span>
                             </div>
                             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                              {sizes.map(sz => (
+                              {item._colors.map(col => {
+                                const colSizes = item._variants[col] || [];
+                                const disabledBySize = sizeFilter !== "All" && !colSizes.includes(sizeFilter);
+                                const isSelected = activeColor === col;
+                                return (
+                                  <button
+                                    key={col}
+                                    disabled={disabledBySize}
+                                    onClick={() => {
+                                      setSelectedColors(prev => ({ ...prev, [item.id]: col }));
+                                      if (!colSizes.includes(activeSize)) {
+                                        setSelectedSizes(prev => ({ ...prev, [item.id]: colSizes[0] || "" }));
+                                      }
+                                    }}
+                                    style={{
+                                      display: "inline-flex",
+                                      alignItems: "center",
+                                      gap: 5,
+                                      background: isSelected ? `${BRAND.magenta}25` : BRAND.bg,
+                                      border: `1px solid ${isSelected ? BRAND.magenta : BRAND.borderLight}`,
+                                      borderRadius: 6,
+                                      padding: "4px 9px",
+                                      color: disabledBySize ? BRAND.dim : (isSelected ? "#FFFFFF" : BRAND.muted),
+                                      opacity: disabledBySize ? 0.45 : 1,
+                                      fontSize: 11,
+                                      fontWeight: 700,
+                                      cursor: disabledBySize ? "not-allowed" : "pointer"
+                                    }}
+                                  >
+                                    <span style={{
+                                      width: 9, height: 9, borderRadius: "50%",
+                                      background: getColorSwatch(col),
+                                      border: "1px solid rgba(255,255,255,0.45)"
+                                    }} />
+                                    {col}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+
+                        {sizesForColor.length > 0 && (
+                          <div style={{ marginBottom: 10 }}>
+                            <div style={{ fontSize: 10, fontWeight: 700, color: BRAND.dim, textTransform: "uppercase", marginBottom: 5 }}>
+                              {hasRealColors ? `Available Sizes (${activeColor})` : "Select Size"}
+                            </div>
+                            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                              {sizesForColor.map(sz => (
                                 <button
                                   key={sz}
                                   onClick={() => setSelectedSizes(prev => ({ ...prev, [item.id]: sz }))}
@@ -2089,7 +2386,7 @@
                     <div style={{ padding: "0 16px 16px" }}>
                       <button
                         disabled={!available}
-                        onClick={() => handleWhatsAppOrder(item)}
+                        onClick={() => handleWhatsAppOrder(item, activeColor, activeSize)}
                         style={{
                           width: "100%",
                           display: "inline-flex",
@@ -2870,7 +3167,7 @@
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
               <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF" }}>LTA SHOP ITEMS ({shop.length})</div>
               <button
-                onClick={() => { setShopFile(null); setShopModal({ name: "", category: "Jerseys", price: 35, curr: "USD", sizesText: "S, M, L, XL", description: "", inStock: true, imageUrl: "" }); }}
+                onClick={() => { setShopFile(null); setShopModal({ name: "", category: "Jerseys", price: 35, curr: "USD", sizesText: "Gray: S, M | Black: M, XL", description: "", inStock: true, imageUrl: "" }); }}
                 style={{ display: "inline-flex", alignItems: "center", gap: 6, background: BRAND.leafGreen, border: "none", borderRadius: 9, padding: "9px 14px", color: "#FFFFFF", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
               >
                 <Icon name="plus" size={14} /> ADD PRODUCT
@@ -2886,7 +3183,7 @@
                     <div>
                       <div style={{ fontSize: 14, fontWeight: 700, color: "#FFFFFF" }}>{item.name}</div>
                       <div style={{ fontSize: 11, color: BRAND.leafLight, fontWeight: 700 }}>{Number(item.price || 0).toLocaleString()} {item.curr} · {item.category}</div>
-                      <div style={{ fontSize: 10, color: BRAND.muted }}>Sizes: {(item.sizes || []).join(", ")} · {item.inStock ? "In Stock" : "Sold Out"}</div>
+                      <div style={{ fontSize: 10, color: BRAND.muted }}>Variants: {Array.isArray(item.sizes) ? item.sizes.join(", ") : (item.sizes || "")} · {item.inStock ? "In Stock" : "Sold Out"}</div>
                     </div>
                   </div>
                   <div style={{ display: "flex", gap: 6 }}>
@@ -2920,7 +3217,7 @@
                   <input type="text" placeholder="USD / LBP" value={shopModal.curr} onChange={e => setShopModal(s => ({ ...s, curr: e.target.value }))}
                     style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "10px", fontSize: 13, color: BRAND.text }} />
                 </div>
-                <input type="text" placeholder="Available Sizes (e.g. XS, S, M, L, XL)" value={shopModal.sizesText} onChange={e => setShopModal(s => ({ ...s, sizesText: e.target.value }))}
+                <input type="text" placeholder="Colors & Sizes (e.g. Gray: S, M | Black: M, XL)" value={shopModal.sizesText} onChange={e => setShopModal(s => ({ ...s, sizesText: e.target.value }))}
                   style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "10px 12px", fontSize: 13, color: BRAND.text, marginBottom: 9 }} />
                 <textarea rows={3} placeholder="Description (fabric, fit, customization notes...)" value={shopModal.description} onChange={e => setShopModal(s => ({ ...s, description: e.target.value }))}
                   style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "10px 12px", fontSize: 13, color: BRAND.text, marginBottom: 9 }} />
