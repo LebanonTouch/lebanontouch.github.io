@@ -2035,31 +2035,18 @@
         });
       }), [categoryScoped, colorFilter, sizeFilter]);
 
-      const getColorSwatch = (name) => {
-        const key = String(name || "").trim().toLowerCase();
-        const map = {
-          black: "#181C24",
-          white: "#F8FAFC",
-          gray: "#7C8594",
-          grey: "#7C8594",
-          charcoal: "#363C48",
-          navy: "#162A4C",
-          blue: "#2563EB",
-          red: "#DC2626",
-          crimson: "#B91C1C",
-          maroon: "#7F1D1D",
-          green: "#16A34A",
-          "forest green": "#166534",
-          cedar: "#15803D",
-          gold: "#EAB308",
-          yellow: "#FACC15",
-          sand: "#D6C7B2",
-          beige: "#E5D7C1",
-          magenta: "#D91B60",
-          pink: "#EC4899"
-        };
-        return map[key] || BRAND.magenta;
-      };
+      const getFilterPillStyle = (isActive) => ({
+        background: isActive ? `${BRAND.magenta}25` : BRAND.bg,
+        border: `1px solid ${isActive ? BRAND.magenta : BRAND.borderLight}`,
+        borderRadius: 20,
+        padding: "5px 13px",
+        color: isActive ? "#FFFFFF" : BRAND.muted,
+        fontSize: 11,
+        fontWeight: 700,
+        cursor: "pointer",
+        whiteSpace: "nowrap",
+        transition: "all 0.15s ease"
+      });
 
       const handleWhatsAppOrder = (item, chosenColor, chosenSize) => {
         const msg = [
@@ -2130,29 +2117,8 @@
                           if (!stillValid) setSizeFilter("All");
                         }
                       }}
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 6,
-                        background: active ? `${BRAND.magenta}25` : BRAND.bg,
-                        border: `1px solid ${active ? BRAND.magenta : BRAND.borderLight}`,
-                        borderRadius: 20,
-                        padding: "5px 12px",
-                        color: active ? "#FFFFFF" : BRAND.muted,
-                        fontSize: 11,
-                        fontWeight: 700,
-                        cursor: "pointer",
-                        whiteSpace: "nowrap"
-                      }}
+                      style={getFilterPillStyle(active)}
                     >
-                      {col !== "All" && (
-                        <span style={{
-                          width: 10, height: 10, borderRadius: "50%",
-                          background: getColorSwatch(col),
-                          border: "1px solid rgba(255,255,255,0.45)",
-                          flexShrink: 0
-                        }} />
-                      )}
                       {col === "All" ? "All Colors" : col}
                     </button>
                   );
@@ -2162,7 +2128,7 @@
 
             {allSizes.length > 1 && (
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 6, overflowX: "auto", flex: 1 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, overflowX: "auto", flex: 1 }}>
                   <span style={{ fontSize: 10, fontWeight: 800, color: BRAND.dim, textTransform: "uppercase", letterSpacing: "0.06em", minWidth: 58 }}>
                     Size
                   </span>
@@ -2172,17 +2138,7 @@
                       <button
                         key={sz}
                         onClick={() => setSizeFilter(active && sz !== "All" ? "All" : sz)}
-                        style={{
-                          background: active ? BRAND.leafGreen : BRAND.bg,
-                          border: `1px solid ${active ? BRAND.leafGreen : BRAND.borderLight}`,
-                          borderRadius: 8,
-                          padding: "4px 11px",
-                          color: active ? "#FFFFFF" : BRAND.muted,
-                          fontSize: 11,
-                          fontWeight: 700,
-                          cursor: "pointer",
-                          whiteSpace: "nowrap"
-                        }}
+                        style={getFilterPillStyle(active)}
                       >
                         {sz === "All" ? "All Sizes" : sz}
                       </button>
@@ -2195,8 +2151,8 @@
                     style={{
                       background: "none",
                       border: `1px solid ${BRAND.borderLight}`,
-                      borderRadius: 8,
-                      padding: "4px 10px",
+                      borderRadius: 20,
+                      padding: "4px 11px",
                       color: BRAND.muted,
                       fontSize: 11,
                       fontWeight: 700,
@@ -2326,13 +2282,10 @@
                                       }
                                     }}
                                     style={{
-                                      display: "inline-flex",
-                                      alignItems: "center",
-                                      gap: 5,
                                       background: isSelected ? `${BRAND.magenta}25` : BRAND.bg,
                                       border: `1px solid ${isSelected ? BRAND.magenta : BRAND.borderLight}`,
-                                      borderRadius: 6,
-                                      padding: "4px 9px",
+                                      borderRadius: 20,
+                                      padding: "4px 11px",
                                       color: disabledBySize ? BRAND.dim : (isSelected ? "#FFFFFF" : BRAND.muted),
                                       opacity: disabledBySize ? 0.45 : 1,
                                       fontSize: 11,
@@ -2340,11 +2293,6 @@
                                       cursor: disabledBySize ? "not-allowed" : "pointer"
                                     }}
                                   >
-                                    <span style={{
-                                      width: 9, height: 9, borderRadius: "50%",
-                                      background: getColorSwatch(col),
-                                      border: "1px solid rgba(255,255,255,0.45)"
-                                    }} />
                                     {col}
                                   </button>
                                 );
@@ -2366,8 +2314,8 @@
                                   style={{
                                     background: activeSize === sz ? `${BRAND.magenta}25` : BRAND.bg,
                                     border: `1px solid ${activeSize === sz ? BRAND.magenta : BRAND.borderLight}`,
-                                    borderRadius: 6,
-                                    padding: "4px 10px",
+                                    borderRadius: 20,
+                                    padding: "4px 11px",
                                     color: activeSize === sz ? "#FFFFFF" : BRAND.muted,
                                     fontSize: 11,
                                     fontWeight: 700,
@@ -2415,6 +2363,7 @@
         </div>
       );
     };
+
     const AboutAndContact = ({ setSyncStatus, onOpenPrivacy }) => {
       const [form, setForm] = useState({ name: "", email: "", subject: "Club / Player Inquiry", message: "" });
       const [sending, setSending] = useState(false);
