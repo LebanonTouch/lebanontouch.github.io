@@ -774,7 +774,7 @@
               <div style={{ fontSize: 12, color: forced ? BRAND.goldLight : BRAND.muted, marginBottom: 16 }}>
                 {forced
                   ? `${player.name}: For your privacy, you must replace the default PIN (1234) with a unique 4–8 digit PIN before accessing private records.`
-                  : `player.name({player.memberId}) · Choose a unique 4–8 digit PIN`}
+                  : `${player.name} (${player.memberId}) · Choose a unique 4–8 digit PIN`}
               </div>
               {!forced && (
                 <div style={{ marginBottom: 12 }}>
@@ -1073,7 +1073,7 @@
                   <Icon name="key" size={14} /> Change PIN
                 </button>
               </div>
-              <button onClick={() => shareToWhatsApp(`🇱🇧 Lebanon Touch Association — Official Athlete Profile\np.name({p.memberId})\nDivision: ${p.division || "Open"} · Club: ${p.club}\nNational Rank: #${p.rank} (${p.points} pts · ${p.tries} tries)`)}
+              <button onClick={() => shareToWhatsApp(`🇱🇧 Lebanon Touch Association — Official Athlete Profile\n${p.name} (${p.memberId})\nDivision: ${p.division || "Open"} · Club: ${p.club}\nNational Rank: #${p.rank} (${p.points} pts · ${p.tries} tries)`)}
                 style={{ width: "100%", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, background: `${BRAND.leafGreen}18`, border: `1px solid ${BRAND.leafGreen}45`, borderRadius: 9, padding: "8px 10px", color: BRAND.leafLight, fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
                 <Icon name="share" size={13} /> Share Athlete Profile on WhatsApp
               </button>
@@ -1287,7 +1287,7 @@
               <button onClick={() => { setSelectedT(null); setDivFilter("all"); }} style={{ display: "inline-flex", alignItems: "center", gap: 6, background: BRAND.surface, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "8px 14px", color: BRAND.text, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
                 <Icon name="chevronLeft" size={15} /> Back to Events
               </button>
-              <button onClick={() => shareToWhatsApp(`🏆 selectedT.name({selectedT.location} · ${selectedT.date})\nFollow live scores & standings on the Lebanon Touch Association Portal!`)}
+              <button onClick={() => shareToWhatsApp(`🏆 ${selectedT.name} (${selectedT.location} · ${selectedT.date})\nFollow live scores & standings on the Lebanon Touch Association Portal!`)}
                 style={{ display: "inline-flex", alignItems: "center", gap: 6, background: `${BRAND.leafGreen}18`, border: `1px solid ${BRAND.leafGreen}45`, borderRadius: 9, padding: "8px 12px", color: BRAND.leafLight, fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
                 <Icon name="share" size={13} /> Share Tournament
               </button>
@@ -1483,7 +1483,7 @@
                     </div>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 11, color: BRAND.muted, paddingTop: 8, borderTop: `1px solid ${BRAND.border}` }}>
                       <span>{m.round} {m.date ? `· ${m.date}` : ""} {m.time ? `· ${m.time}` : ""} {m.pitch ? `· ${m.pitch}` : ""}</span>
-                      <button onClick={() => shareToWhatsApp(`🏉 m.tournament({m.division})\n${m.home} ${m.homeScore ?? ""} vs ${m.awayScore ?? ""} m.away({String(m.status || "").toUpperCase()})`)}
+                      <button onClick={() => shareToWhatsApp(`🏉 ${m.tournament} (${m.division})\n${m.home} ${m.homeScore ?? ""} vs ${m.awayScore ?? ""} ${m.away} (${String(m.status || "").toUpperCase()})`)}
                         style={{ background: "none", border: "none", color: BRAND.leafLight, fontSize: 11, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4 }}>
                         <Icon name="share" size={12} /> Share
                       </button>
@@ -2076,7 +2076,7 @@
 
       const getItemDeepLink = (itemId) => {
         const baseUrl = window.location.href.split("#")[0].split("?")[0];
-        return itemId ? `baseUrl?page=shop&item={encodeURIComponent(itemId)}` : baseUrl;
+        return itemId ? `${baseUrl}?page=shop&item=${encodeURIComponent(itemId)}` : baseUrl;
       };
 
       const launchMailtoOrder = (orderItems) => {
@@ -2093,7 +2093,7 @@
           .join(" + ");
 
         const subject = orderItems.length === 1
-          ? `Lebanon Touch Shop Order: orderItems[0].name{orderItems[0].size ? ` (${orderItems[0].size})` : ""}`
+          ? `Lebanon Touch Shop Order: ${orderItems[0].name}${orderItems[0].size ? ` (${orderItems[0].size})` : ""}`
           : `Lebanon Touch Shop Order (${orderItems.reduce((acc, i) => acc + (Number(i.qty) || 1), 0)} items)`;
 
         const itemLines = orderItems.flatMap((entry, idx) => {
@@ -2103,7 +2103,7 @@
           const subtotal = unitPrice * qty;
           return [
             orderItems.length > 1 ? `Item ${idx + 1}:` : null,
-            `• Item: entry.name{entry.id ? ` (ID: ${entry.id})` : ""}`,
+            `• Item: ${entry.name}${entry.id ? ` (ID: ${entry.id})` : ""}`,
             entry.category ? `• Category: ${entry.category}` : null,
             entry.color && entry.color !== "Default" ? `• Color: ${entry.color}` : null,
             entry.size ? `• Size: ${entry.size}` : null,
@@ -2128,10 +2128,9 @@
           `Delivery Address:`,
           ``,
           `Please confirm availability and delivery details.`
-        ].join("
-");
+        ].join("\n");
 
-        window.location.href = `mailto:recipient?subject={encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        window.location.href = `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
       };
 
       const handleDirectEmailOrder = (item, chosenColor, chosenSize, qty) => {
@@ -2151,7 +2150,7 @@
         const cleanColor = chosenColor && chosenColor !== "Default" ? chosenColor : "";
         const cleanSize = chosenSize || "";
         const addQty = Math.max(1, Number(qty) || 1);
-        const key = `item.id::{cleanColor}::${cleanSize}`;
+        const key = `${item.id}::${cleanColor}::${cleanSize}`;
 
         setCart(prev => {
           const existingIdx = prev.findIndex(c => c.key === key);
