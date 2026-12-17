@@ -2310,7 +2310,7 @@
 
           <Card style={{ padding: "12px 14px", marginBottom: 14, borderColor: BRAND.borderLight }}>
             {categories.length > 1 && (
-              <div style={{ display: "flex", alignItems: "center", gap: 8, overflowX: "auto", paddingBottom: (allColors.length > 1 || allSizes.length > 1) ? 10 : 0, marginBottom: (allColors.length > 1 || allSizes.length > 1) ? 10 : 0, borderBottom: (allColors.length > 1 || allSizes.length > 1) ? `1px solid ${BRAND.border}` : "none" }}>
+              <div className="no-scroll" style={{ display: "flex", alignItems: "center", gap: 8, overflowX: "auto", paddingBottom: (allColors.length > 1 || allSizes.length > 1) ? 10 : 0, marginBottom: (allColors.length > 1 || allSizes.length > 1) ? 10 : 0, borderBottom: (allColors.length > 1 || allSizes.length > 1) ? `1px solid ${BRAND.border}` : "none" }}>
                 <span style={{ fontSize: 10, fontWeight: 800, color: BRAND.dim, textTransform: "uppercase", letterSpacing: "0.06em", minWidth: 58 }}>
                   Category
                 </span>
@@ -2337,7 +2337,7 @@
             )}
 
             {allColors.length > 1 && (
-              <div style={{ display: "flex", alignItems: "center", gap: 8, overflowX: "auto", paddingBottom: allSizes.length > 1 ? 10 : 0, marginBottom: allSizes.length > 1 ? 10 : 0, borderBottom: allSizes.length > 1 ? `1px solid ${BRAND.border}` : "none" }}>
+              <div className="no-scroll" style={{ display: "flex", alignItems: "center", gap: 8, overflowX: "auto", paddingBottom: allSizes.length > 1 ? 10 : 0, marginBottom: allSizes.length > 1 ? 10 : 0, borderBottom: allSizes.length > 1 ? `1px solid ${BRAND.border}` : "none" }}>
                 <span style={{ fontSize: 10, fontWeight: 800, color: BRAND.dim, textTransform: "uppercase", letterSpacing: "0.06em", minWidth: 58 }}>
                   Color
                 </span>
@@ -2365,7 +2365,7 @@
 
             {allSizes.length > 1 && (
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, overflowX: "auto", flex: 1 }}>
+                <div className="no-scroll" style={{ display: "flex", alignItems: "center", gap: 8, overflowX: "auto", flex: 1 }}>
                   <span style={{ fontSize: 10, fontWeight: 800, color: BRAND.dim, textTransform: "uppercase", letterSpacing: "0.06em", minWidth: 58 }}>
                     Size
                   </span>
