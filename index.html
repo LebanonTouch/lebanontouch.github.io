@@ -1709,6 +1709,20 @@
             <div style={{ display: "grid", gridTemplateColumns: isDesktop ? `repeat(${Math.min(nationalTeam.length || 3, 4)}, 1fr)` : "1fr", gap: 12 }}>
               {nationalTeam.map((t, idx) => (
                 <Card key={idx} hover>
+                  {t.imageUrl && (
+                    <img
+                      src={t.imageUrl}
+                      alt={t.division}
+                      style={{
+                        width: "100%",
+                        height: 170,
+                        objectFit: "cover",
+                        borderRadius: 10,
+                        marginBottom: 12,
+                        background: BRAND.surfaceAlt
+                      }}
+                    />
+                  )}
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
                     <span style={{ fontSize: 11, color: BRAND.magentaLight, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>{t.division}</span>
                     <LTLogo size={28} flag={t.flag} />
@@ -3068,6 +3082,7 @@
       const [newsFile, setNewsFile] = useState(null);
       // Squads & Stats & Highlights & Membership state
       const [squadModal, setSquadModal] = useState(null);
+      const [squadFile, setSquadFile] = useState(null);
       const [statModal, setStatModal] = useState(null);
       const [showAddHighlight, setShowAddHighlight] = useState(false);
       const [newHighlight, setNewHighlight] = useState({ title: "", player: "", tournament: "", type: "tries", views: "1.0K", time: "Today", featured: true });
@@ -3734,8 +3749,24 @@
       if (sub === "content") {
         const handleSaveSquad = async () => {
           setSyncStatus("Saving...");
-          const res = await postAction({ action: "saveNationalSquad", pin: adminPass, ...squadModal });
-          if (res.ok) { setSyncStatus("Saved"); setSquadModal(null); await onRefresh(true); }
+          let b64 = "";
+          if (squadFile) b64 = await compressImageFile(squadFile, 640, 0.85);
+          const res = await postAction({
+            action: "saveNationalSquad",
+            pin: adminPass,
+            ...squadModal,
+            existingImageUrl: squadModal.imageUrl || "",
+            imageBase64: b64
+          });
+          if (res.ok) {
+            setSyncStatus("Saved");
+            setSquadModal(null);
+            setSquadFile(null);
+            await onRefresh(true);
+          } else {
+            alert(res.error || "Failed to save squad");
+            setSyncStatus("");
+          }
         };
         const handleSaveStat = async () => {
           setSyncStatus("Saving...");
@@ -3775,18 +3806,27 @@
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
               <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: "#FFFFFF" }}>NATIONAL SQUADS</div>
-              <button onClick={() => setSquadModal({ rowIndex: -1, division: "Mixed Open", rank: "World #5", players: 16, nextMatch: "Atlantic Opens Cup 2027", flag: "Lebanon" })} style={{ padding: "7px 12px", background: BRAND.leafGreen, border: "none", borderRadius: 8, color: "#FFFFFF", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>+ Add Squad</button>
+              <button
+                onClick={() => { setSquadFile(null); setSquadModal({ rowIndex: -1, division: "Mixed Open", rank: "World #5", players: 16, nextMatch: "Atlantic Opens Cup 2027", flag: "Lebanon", imageUrl: "" }); }}
+                style={{ padding: "7px 12px", background: BRAND.leafGreen, border: "none", borderRadius: 8, color: "#FFFFFF", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
+              >+ Add Squad</button>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(3, 1fr)" : "1fr", gap: 10, marginBottom: 22 }}>
               {nationalTeam.map((t, idx) => (
                 <Card key={idx}>
+                  {t.imageUrl && (
+                    <img src={t.imageUrl} alt={t.division} style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 8, marginBottom: 8, background: BRAND.surfaceAlt }} />
+                  )}
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <div style={{ fontSize: 12, fontWeight: 700, color: BRAND.magentaLight }}>{t.division}</div>
                     <LTLogo size={24} flag={t.flag} />
                   </div>
                   <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", margin: "3px 0" }}>{t.rank}</div>
                   <div style={{ fontSize: 11, color: BRAND.muted, marginBottom: 8 }}>{t.players} players · {t.nextMatch || "Schedule TBA"}</div>
-                  <button onClick={() => setSquadModal({ rowIndex: idx, ...t })} style={{ width: "100%", padding: "6px", background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`, borderRadius: 7, color: BRAND.text, fontSize: 11, cursor: "pointer" }}>Edit Squad</button>
+                  <button
+                    onClick={() => { setSquadFile(null); setSquadModal({ rowIndex: idx, ...t, imageUrl: t.imageUrl || "" }); }}
+                    style={{ width: "100%", padding: "6px", background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`, borderRadius: 7, color: BRAND.text, fontSize: 11, cursor: "pointer" }}
+                  >Edit Squad</button>
                 </Card>
               ))}
             </div>
@@ -3831,7 +3871,18 @@
                 <input type="text" placeholder="FIT Rank (e.g. #3 World)" value={squadModal.rank} onChange={e => setSquadModal(s => ({ ...s, rank: e.target.value }))} style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 8, padding: "10px", fontSize: 13, color: "#FFFFFF", marginBottom: 9 }} />
                 <input type="number" placeholder="Squad Size" value={squadModal.players} onChange={e => setSquadModal(s => ({ ...s, players: e.target.value }))} style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 8, padding: "10px", fontSize: 13, color: "#FFFFFF", marginBottom: 9 }} />
                 <input type="text" placeholder="Next International Event" value={squadModal.nextMatch || ""} onChange={e => setSquadModal(s => ({ ...s, nextMatch: e.target.value }))} style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 8, padding: "10px", fontSize: 13, color: "#FFFFFF", marginBottom: 9 }} />
-                <input type="text" placeholder="Country Flag (e.g. Lebanon)" value={squadModal.flag || ""} onChange={e => setSquadModal(s => ({ ...s, flag: e.target.value }))} style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 8, padding: "10px", fontSize: 13, color: "#FFFFFF", marginBottom: 14 }} />
+                <input type="text" placeholder="Country Flag (e.g. Lebanon)" value={squadModal.flag || ""} onChange={e => setSquadModal(s => ({ ...s, flag: e.target.value }))} style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 8, padding: "10px", fontSize: 13, color: "#FFFFFF", marginBottom: 9 }} />
+                <input
+                  type="text"
+                  placeholder="Photo Link / URL (optional)"
+                  value={squadModal.imageUrl || ""}
+                  onChange={e => setSquadModal(s => ({ ...s, imageUrl: e.target.value }))}
+                  style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 8, padding: "10px", fontSize: 13, color: "#FFFFFF", marginBottom: 9 }}
+                />
+                <label style={{ display: "block", padding: "10px", border: `1px dashed ${BRAND.borderLight}`, borderRadius: 9, textAlign: "center", fontSize: 11, color: BRAND.muted, cursor: "pointer", marginBottom: 14 }}>
+                  {squadFile ? `Cover Photo: ${squadFile.name}` : "Or Upload Squad Photo (PNG/JPG)"}
+                  <input type="file" accept="image/*" onChange={e => setSquadFile(e.target.files && e.target.files[0])} style={{ display: "none" }} />
+                </label>
                 <button onClick={handleSaveSquad} style={{ width: "100%", padding: "11px", background: BRAND.leafGreen, color: "#FFFFFF", border: "none", borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>SAVE SQUAD</button>
               </ModalShell>
             )}
