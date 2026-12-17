@@ -377,20 +377,30 @@
         .map(r => ({ ...r, td: r.tf - r.ta }))
         .sort((a, b) => (b.pts - a.pts) || (b.td - a.td) || (b.tf - a.tf) || a.team.localeCompare(b.team));
     }
-    function compressImageFile(file, maxSize = 360, quality = 0.85) {
+    function compressImageFile(file, maxSize = 360, quality = 0.85, preserveAspect = false) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (e) => {
           const img = new Image();
           img.onload = () => {
             const canvas = document.createElement("canvas");
-            const side = Math.min(img.width, img.height);
-            const sx = (img.width - side) / 2, sy = (img.height - side) / 2;
-            canvas.width = maxSize; canvas.height = maxSize;
             const ctx = canvas.getContext("2d");
-            ctx.fillStyle = BRAND.surfaceAlt;
-            ctx.fillRect(0, 0, maxSize, maxSize);
-            ctx.drawImage(img, sx, sy, side, side, 0, 0, maxSize, maxSize);
+            if (preserveAspect) {
+              const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+              canvas.width = Math.round(img.width * scale);
+              canvas.height = Math.round(img.height * scale);
+              ctx.fillStyle = BRAND.surfaceAlt;
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            } else {
+              const side = Math.min(img.width, img.height);
+              const sx = (img.width - side) / 2, sy = (img.height - side) / 2;
+              canvas.width = maxSize;
+              canvas.height = maxSize;
+              ctx.fillStyle = BRAND.surfaceAlt;
+              ctx.fillRect(0, 0, maxSize, maxSize);
+              ctx.drawImage(img, sx, sy, side, side, 0, 0, maxSize, maxSize);
+            }
             resolve(canvas.toDataURL("image/jpeg", quality));
           };
           img.onerror = reject;
@@ -1706,7 +1716,7 @@
           )}
           <div style={{ marginBottom: 22 }}>
             <SH title="NATIONAL SQUADS" subtitle="Official FIT World & Regional Standings" />
-            <div style={{ display: "grid", gridTemplateColumns: isDesktop ? `repeat(${Math.min(nationalTeam.length || 3, 4)}, 1fr)` : "1fr", gap: 12 }}>
+            <div style={{ display: "grid", gridTemplateColumns: isDesktop ? `repeat(${Math.min(nationalTeam.length || 3, 4)}, 1fr)` : "1fr", gap: 12, alignItems: "start" }}>
               {nationalTeam.map((t, idx) => (
                 <Card key={idx} hover>
                   {t.imageUrl && (
@@ -1715,8 +1725,9 @@
                       alt={t.division}
                       style={{
                         width: "100%",
-                        height: 170,
-                        objectFit: "cover",
+                        height: "auto",
+                        display: "block",
+                        objectFit: "contain",
                         borderRadius: 10,
                         marginBottom: 12,
                         background: BRAND.surfaceAlt
@@ -2462,11 +2473,13 @@
                 return (
                   <Card key={item.id} style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 0, overflow: "hidden", borderColor: BRAND.borderLight }}>
                     <div>
-                      <div style={{ position: "relative", width: "100%", height: 210, background: BRAND.bg, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+                      <div style={{ position: "relative", width: "100%", minHeight: 160, background: BRAND.bg, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
                         {item.imageUrl ? (
-                          <img src={item.imageUrl} alt={item.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                          <img src={item.imageUrl} alt={item.name} style={{ width: "100%", height: "auto", display: "block", objectFit: "contain" }} />
                         ) : (
-                          <LTLogo size={56} />
+                          <div style={{ padding: "48px 0" }}>
+                            <LTLogo size={56} />
+                          </div>
                         )}
                         <span style={{
                           position: "absolute", top: 10, left: 10,
@@ -3649,7 +3662,7 @@
           setSavingShop(true); setSyncStatus("Saving...");
           try {
             let b64 = "";
-            if (shopFile) b64 = await compressImageFile(shopFile, 720, 0.85);
+            if (shopFile) b64 = await compressImageFile(shopFile, 720, 0.85, true);
             const res = await postAction({
               action: "saveShopItem",
               pin: adminPass,
@@ -3750,7 +3763,7 @@
         const handleSaveSquad = async () => {
           setSyncStatus("Saving...");
           let b64 = "";
-          if (squadFile) b64 = await compressImageFile(squadFile, 640, 0.85);
+          if (squadFile) b64 = await compressImageFile(squadFile, 1200, 0.85, true);
           const res = await postAction({
             action: "saveNationalSquad",
             pin: adminPass,
@@ -3815,7 +3828,7 @@
               {nationalTeam.map((t, idx) => (
                 <Card key={idx}>
                   {t.imageUrl && (
-                    <img src={t.imageUrl} alt={t.division} style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 8, marginBottom: 8, background: BRAND.surfaceAlt }} />
+                    <img src={t.imageUrl} alt={t.division} style={{ width: "100%", height: "auto", display: "block", objectFit: "contain", borderRadius: 8, marginBottom: 8, background: BRAND.surfaceAlt }} />
                   )}
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <div style={{ fontSize: 12, fontWeight: 700, color: BRAND.magentaLight }}>{t.division}</div>
