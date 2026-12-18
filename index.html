@@ -2217,9 +2217,7 @@
           const subtotal = unitPrice * qty;
           const variantParts = [
             entry.color && entry.color !== "Default" ? `Color: ${entry.color}` : null,
-           entry.size ? `Size: ${entry.size}` : null
-          ].filter(Boolean).join(", ");
-          return `${idx + 1}. ${entry.name}${variantParts ? ` (${variantParts})` : ""} — Qty: ${qty} × ${unitPrice.toLocaleString()} ${curr} = ${subtotal.toLocaleString()} ${curr}`; ? ` (${variantParts})` : ""} — Qty: ${qty} × ${unitPrice.toLocaleString()} ${curr} = ${subtotal.toLocaleString()} ${curr}`;
+            entry.size ? `Size: entry.size`:null].filter(Boolean).join(",");return`{idx + 1}. entry.name{variantParts ? ` (${variantParts})` : ""} — Qty: ${qty} × ${unitPrice.toLocaleString()} ${curr} = ${subtotal.toLocaleString()} ${curr}`;
         });
 
         const formattedMessage = [
