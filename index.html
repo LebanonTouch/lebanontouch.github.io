@@ -717,8 +717,7 @@
                 disabled={checking || (d === "OK" && pin.length < 4)}
                 style={{
                   height: 46, borderRadius: 10,
-                  border: `1px solid ${d === "OK" ? accentColor + "70" : BRAND.border}`,
-                  background: d === "OK" ? `${accentColor}25` : BRAND.surfaceAlt,
+                  border: `1px solid ${d === "OK" ? accentColor + "70" : BRAND.border}`, background: d === "OK" ? `${accentColor}25` : BRAND.surfaceAlt,
                   color: d === "OK" ? "#FFFFFF" : d === "DEL" ? BRAND.muted : BRAND.text,
                   fontSize: d === "DEL" || d === "OK" ? 12 : 18, fontWeight: 700,
                   cursor: checking || (d === "OK" && pin.length < 4) ? "not-allowed" : "pointer",
@@ -783,8 +782,7 @@
               </div>
               <div style={{ fontSize: 12, color: forced ? BRAND.goldLight : BRAND.muted, marginBottom: 16 }}>
                 {forced
-                  ? `${player.name}: For your privacy, you must replace the default PIN (1234) with a unique 4–8 digit PIN before accessing private records.`
-                  : `${player.name} (${player.memberId}) · Choose a unique 4–8 digit PIN`}
+                  ? `${player.name}: For your privacy, you must replace the default PIN (1234) with a unique 4–8 digit PIN before accessing private records.` : `${player.name} (${player.memberId}) · Choose a unique 4–8 digit PIN`}
               </div>
               {!forced && (
                 <div style={{ marginBottom: 12 }}>
@@ -1325,8 +1323,7 @@
               {["all", ...DIVISIONS].map(d => (
                 <button key={d} onClick={() => setDivFilter(d)} style={{
                   padding: "5px 11px", borderRadius: 8, flexShrink: 0,
-                  border: `1px solid ${divFilter === d ? BRAND.leafLight : BRAND.border}`,
-                  background: divFilter === d ? `${BRAND.leafGreen}22` : BRAND.surface,
+                  border: `1px solid ${divFilter === d ? BRAND.leafLight : BRAND.border}`, background: divFilter === d ? `${BRAND.leafGreen}22` : BRAND.surface,
                   color: divFilter === d ? BRAND.leafLight : BRAND.muted, fontSize: 11, fontWeight: 600, cursor: "pointer"
                 }}>{d === "all" ? "All Divisions" : d}</button>
               ))}
@@ -1417,8 +1414,7 @@
               {["all", ...DIVISIONS].map(d => (
                 <button key={d} onClick={() => setDivFilter(d)} style={{
                   padding: "5px 11px", borderRadius: 8, flexShrink: 0,
-                  border: `1px solid ${divFilter === d ? BRAND.leafLight : BRAND.border}`,
-                  background: divFilter === d ? `${BRAND.leafGreen}22` : BRAND.surface,
+                  border: `1px solid ${divFilter === d ? BRAND.leafLight : BRAND.border}`, background: divFilter === d ? `${BRAND.leafGreen}22` : BRAND.surface,
                   color: divFilter === d ? BRAND.leafLight : BRAND.muted, fontSize: 11, fontWeight: 600, cursor: "pointer"
                 }}>{d === "all" ? "All 9 Divisions" : d}</button>
               ))}
@@ -1435,8 +1431,7 @@
                 ].map(([sc, lbl]) => (
                   <button key={sc} onClick={() => setStandingsScope(sc)} style={{
                     padding: "6px 13px", borderRadius: 8, flexShrink: 0,
-                    border: `1px solid ${standingsScope === sc ? BRAND.magenta : BRAND.border}`,
-                    background: standingsScope === sc ? `${BRAND.magenta}22` : BRAND.surface,
+                    border: `1px solid ${standingsScope === sc ? BRAND.magenta : BRAND.border}`, background: standingsScope === sc ? `${BRAND.magenta}22` : BRAND.surface,
                     color: standingsScope === sc ? BRAND.magentaLight : BRAND.muted, fontSize: 11, fontWeight: 700, cursor: "pointer"
                   }}>{lbl}</button>
                 ))}
@@ -1509,8 +1504,7 @@
                 {filters.map(f => (
                   <button key={f} onClick={() => setFilter(f)} style={{
                     padding: "6px 13px", borderRadius: 8, flexShrink: 0,
-                    border: `1px solid ${filter === f ? BRAND.magenta : BRAND.border}`,
-                    background: filter === f ? `${BRAND.magenta}22` : BRAND.surface,
+                    border: `1px solid ${filter === f ? BRAND.magenta : BRAND.border}`, background: filter === f ? `${BRAND.magenta}22` : BRAND.surface,
                     color: filter === f ? BRAND.magentaLight : BRAND.muted, fontSize: 11, fontWeight: 600, cursor: "pointer", textTransform: "capitalize"
                   }}>{f}</button>
                 ))}
@@ -1578,8 +1572,7 @@
       );
       const FB = ({ active, color, label, onClick }) => (
         <button onClick={onClick} style={{
-          padding: "5px 12px", borderRadius: 8, flexShrink: 0, border: `1px solid ${active ? color : BRAND.border}`,
-          background: active ? `${color}20` : BRAND.surface, color: active ? color : BRAND.muted, fontSize: 11, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap"
+          padding: "5px 12px", borderRadius: 8, flexShrink: 0, border: `1px solid ${active ? color : BRAND.border}`, background: active ? `${color}20` : BRAND.surface, color: active ? color : BRAND.muted, fontSize: 11, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap"
         }}>{label}</button>
       );
       return (
@@ -1599,8 +1592,7 @@
               {[["division", "Division"], ["status", "Status"], ["position", "Position"], ["club", "Club"]].map(([key, label]) => (
                 <button key={key} onClick={() => setSection(key)} style={{
                   flex: isDesktop ? "initial" : 1, padding: "9px 12px", borderRadius: 10,
-                  border: `1px solid ${section === key ? BRAND.magenta : BRAND.border}`,
-                  background: section === key ? `${BRAND.magenta}20` : BRAND.surface,
+                  border: `1px solid ${section === key ? BRAND.magenta : BRAND.border}`, background: section === key ? `${BRAND.magenta}20` : BRAND.surface,
                   color: section === key ? BRAND.magentaLight : BRAND.muted, fontSize: 11, fontWeight: 700, cursor: "pointer", textTransform: "uppercase"
                 }}>{label}</button>
               ))}
