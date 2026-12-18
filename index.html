@@ -1731,36 +1731,114 @@
           )}
           <div style={{ marginBottom: 22 }}>
             <SH title="NATIONAL SQUADS" subtitle="Official FIT World & Regional Standings" />
-            <div style={{ display: "grid", gridTemplateColumns: isDesktop ? `repeat(${Math.min(nationalTeam.length || 3, 4)}, 1fr)` : "1fr", gap: 12, alignItems: "start" }}>
-              {nationalTeam.map((t, idx) => (
-                <Card key={idx} hover>
-                  {t.imageUrl && (
-                    <img
-                      src={t.imageUrl}
-                      alt={t.division}
-                      style={{
-                        width: "100%",
-                        height: "auto",
-                        display: "block",
-                        objectFit: "contain",
-                        borderRadius: 10,
-                        marginBottom: 12,
-                        background: BRAND.surfaceAlt
-                      }}
-                    />
-                  )}
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-                    <span style={{ fontSize: 11, color: BRAND.magentaLight, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>{t.division}</span>
-                    <LTLogo size={28} flag={t.flag} />
-                  </div>
-                  <div className="tabular" style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 26, color: "#FFFFFF" }}>{t.rank}</div>
-                  <div style={{ fontSize: 11, color: BRAND.muted, marginBottom: 10 }}>{t.players} active squad members</div>
-                  <div style={{ paddingTop: 8, borderTop: `1px solid ${BRAND.border}`, fontSize: 11, color: BRAND.leafLight, fontWeight: 600, display: "flex", alignItems: "center", gap: 5 }}>
-                    <Icon name="calendar" size={12} /> {t.nextMatch || "Schedule TBA"}
-                  </div>
-                </Card>
-              ))}
-            </div>
+           <div
+  style={{
+    display: "grid",
+    gridTemplateColumns: isDesktop ? `repeat(${Math.min(nationalTeam.length || 3, 4)}, 1fr)` : "1fr",
+    gap: 12,
+    alignItems: "stretch"
+  }}
+>
+  {nationalTeam.map((t, idx) => (
+    <Card
+      key={idx}
+      hover
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        height: "100%"
+      }}
+    >
+      {/* Fixed-height frame on desktop keeps text below aligned; objectFit: "contain" preserves full photo ratio */}
+      <div
+        style={{
+          width: "100%",
+          height: isDesktop ? 220 : "auto",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          borderRadius: 10,
+          marginBottom: 12,
+          overflow: "hidden",
+          background: BRAND.surfaceAlt
+        }}
+      >
+        {t.imageUrl ? (
+          <img
+            src={t.imageUrl}
+            alt={t.division}
+            style={{
+              maxWidth: "100%",
+              maxHeight: "100%",
+              width: "auto",
+              height: "auto",
+              display: "block",
+              objectFit: "contain"
+            }}
+          />
+        ) : (
+          <LTLogo size={48} flag={t.flag} />
+        )}
+      </div>
+
+      {/* Text section */}
+      <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 10
+          }}
+        >
+          <span
+            style={{
+              fontSize: 11,
+              color: BRAND.magentaLight,
+              fontWeight: 700,
+              letterSpacing: "0.08em",
+              textTransform: "uppercase"
+            }}
+          >
+            {t.division}
+          </span>
+          <LTLogo size={28} flag={t.flag} />
+        </div>
+
+        <div
+          className="tabular"
+          style={{
+            fontFamily: "'Bebas Neue', sans-serif",
+            fontSize: 26,
+            color: "#FFFFFF"
+          }}
+        >
+          {t.rank}
+        </div>
+
+        <div style={{ fontSize: 11, color: BRAND.muted, marginBottom: 10 }}>
+          {t.players} active squad members
+        </div>
+
+        <div
+          style={{
+            marginTop: "auto",
+            paddingTop: 8,
+            borderTop: `1px solid ${BRAND.border}`,
+            fontSize: 11,
+            color: BRAND.leafLight,
+            fontWeight: 600,
+            display: "flex",
+            alignItems: "center",
+            gap: 5
+          }}
+        >
+          <Icon name="calendar" size={12} /> {t.nextMatch || "Schedule TBA"}
+        </div>
+      </div>
+    </Card>
+  ))}
+</div>            </div>
           </div>
           <div>
             <SH title="NATIONAL RANKING LEADERS" action="Full Leaderboard" onAction={() => setScreen("players")} />
