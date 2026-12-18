@@ -1691,24 +1691,34 @@
           {news && news.length > 0 && (
             <div style={{ marginBottom: 22 }}>
               <SH title="LATEST LTA NEWS & UPDATES" action="All News" onAction={() => setScreen("news")} />
-              <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(2, 1fr)" : "1fr", gap: 12, alignItems: "start" }}>
+              <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(2, 1fr)" : "1fr", gap: 12, alignItems: "stretch" }}>
                 {news.slice(0, 2).map(item => (
-                  <Card key={item.id} hover onClick={() => setScreen("news")}>
-                    {item.imageUrl && (
-                      <img
-                        src={item.imageUrl}
-                        alt={item.title}
-                        style={{
-                          width: "100%",
-                          height: "auto",
-                          display: "block",
-                          objectFit: "contain",
-                          borderRadius: 10,
-                          marginBottom: 12,
-                          background: BRAND.surfaceAlt
-                        }}
-                      />
-                    )}
+                  <Card key={item.id} hover onClick={() => setScreen("news")} style={{ display: "flex", flexDirection: "column", height: "100%" }}>
+                    <div style={{
+                      width: "100%",
+                      height: isDesktop ? 200 : "auto",
+                      borderRadius: 10,
+                      marginBottom: 12,
+                      background: BRAND.surfaceAlt,
+                      overflow: "hidden",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexShrink: 0
+                    }}>
+                      {item.imageUrl && (
+                        <img
+                          src={item.imageUrl}
+                          alt={item.title}
+                          style={{
+                            width: "100%",
+                            height: isDesktop ? "100%" : "auto",
+                            display: "block",
+                            objectFit: "contain"
+                          }}
+                        />
+                      )}
+                    </div>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
                       <span style={{ fontSize: 10, fontWeight: 700, color: BRAND.magentaLight, textTransform: "uppercase", letterSpacing: "0.08em" }}>{item.category || "Announcement"}</span>
                       <span style={{ fontSize: 11, color: BRAND.dim }}>{item.date}</span>
@@ -1722,31 +1732,41 @@
           )}
           <div style={{ marginBottom: 22 }}>
             <SH title="NATIONAL SQUADS" subtitle="Official FIT World & Regional Standings" />
-            <div style={{ display: "grid", gridTemplateColumns: isDesktop ? `repeat(${Math.min(nationalTeam.length || 3, 4)}, 1fr)` : "1fr", gap: 12, alignItems: "start" }}>
+            <div style={{ display: "grid", gridTemplateColumns: isDesktop ? `repeat(${Math.min(nationalTeam.length || 3, 4)}, 1fr)` : "1fr", gap: 12, alignItems: "stretch" }}>
               {nationalTeam.map((t, idx) => (
-                <Card key={idx} hover>
-                  {t.imageUrl && (
-                    <img
-                      src={t.imageUrl}
-                      alt={t.division}
-                      style={{
-                        width: "100%",
-                        height: "auto",
-                        display: "block",
-                        objectFit: "contain",
-                        borderRadius: 10,
-                        marginBottom: 12,
-                        background: BRAND.surfaceAlt
-                      }}
-                    />
-                  )}
+                <Card key={idx} hover style={{ display: "flex", flexDirection: "column", height: "100%" }}>
+                  <div style={{
+                    width: "100%",
+                    height: isDesktop ? 170 : "auto",
+                    borderRadius: 10,
+                    marginBottom: 12,
+                    background: BRAND.surfaceAlt,
+                    overflow: "hidden",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flexShrink: 0
+                  }}>
+                    {t.imageUrl && (
+                      <img
+                        src={t.imageUrl}
+                        alt={t.division}
+                        style={{
+                          width: "100%",
+                          height: isDesktop ? "100%" : "auto",
+                          display: "block",
+                          objectFit: "contain"
+                        }}
+                      />
+                    )}
+                  </div>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
                     <span style={{ fontSize: 11, color: BRAND.magentaLight, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>{t.division}</span>
                     <LTLogo size={28} flag={t.flag} />
                   </div>
                   <div className="tabular" style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 26, color: "#FFFFFF" }}>{t.rank}</div>
                   <div style={{ fontSize: 11, color: BRAND.muted, marginBottom: 10 }}>{t.players} active squad members</div>
-                  <div style={{ paddingTop: 8, borderTop: `1px solid ${BRAND.border}`, fontSize: 11, color: BRAND.leafLight, fontWeight: 600, display: "flex", alignItems: "center", gap: 5 }}>
+                  <div style={{ marginTop: "auto", paddingTop: 8, borderTop: `1px solid ${BRAND.border}`, fontSize: 11, color: BRAND.leafLight, fontWeight: 600, display: "flex", alignItems: "center", gap: 5 }}>
                     <Icon name="calendar" size={12} /> {t.nextMatch || "Schedule TBA"}
                   </div>
                 </Card>
@@ -1790,25 +1810,35 @@
           {(!news || news.length === 0) ? (
             <Card><div style={{ fontSize: 13, color: BRAND.muted, textAlign: "center", padding: 28 }}>No news articles published yet.</div></Card>
           ) : (
-            <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(2, 1fr)" : "1fr", gap: 14, alignItems: "start" }}>
+            <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(2, 1fr)" : "1fr", gap: 14, alignItems: "stretch" }}>
               {news.map(item => (
-                <Card key={item.id} hover onClick={() => setActiveArticle(item)} style={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+                <Card key={item.id} hover onClick={() => setActiveArticle(item)} style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "100%" }}>
                   <div>
-                    {item.imageUrl && (
-                      <img
-                        src={item.imageUrl}
-                        alt={item.title}
-                        style={{
-                          width: "100%",
-                          height: "auto",
-                          display: "block",
-                          objectFit: "contain",
-                          borderRadius: 10,
-                          marginBottom: 12,
-                          background: BRAND.surfaceAlt
-                        }}
-                      />
-                    )}
+                    <div style={{
+                      width: "100%",
+                      height: isDesktop ? 200 : "auto",
+                      borderRadius: 10,
+                      marginBottom: 12,
+                      background: BRAND.surfaceAlt,
+                      overflow: "hidden",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexShrink: 0
+                    }}>
+                      {item.imageUrl && (
+                        <img
+                          src={item.imageUrl}
+                          alt={item.title}
+                          style={{
+                            width: "100%",
+                            height: isDesktop ? "100%" : "auto",
+                            display: "block",
+                            objectFit: "contain"
+                          }}
+                        />
+                      )}
+                    </div>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
                       <span style={{ fontSize: 10, fontWeight: 700, color: BRAND.magentaLight, textTransform: "uppercase", letterSpacing: "0.08em" }}>{item.category || "News"}</span>
                       <span style={{ fontSize: 11, color: BRAND.dim }}>{item.date}</span>
@@ -4485,4 +4515,3 @@
   </script>
 </body>
 </html>
-
