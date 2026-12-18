@@ -304,8 +304,7 @@
     }
     function shareToWhatsApp(text) {
       const url = window.location.href.split("#")[0];
-      const msg = `${text}\n${url}`;
-      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+      const msg = `${text}\nurl`;window.open(`https://wa.me/?text={encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
     }
     function isExhibitionClub(clubObj, clubName) {
       if (clubObj && String(clubObj.status || "").toLowerCase() === "exhibition") return true;
@@ -717,8 +716,7 @@
                 disabled={checking || (d === "OK" && pin.length < 4)}
                 style={{
                   height: 46, borderRadius: 10,
-                  border: `1px solid ${d === "OK" ? accentColor + "70" : BRAND.border}`,
-                  background: d === "OK" ? `${accentColor}25` : BRAND.surfaceAlt,
+                  border: `1px solid d==="OK"?accentColor+"70":BRAND.border`,background:d==="OK"?`{accentColor}25` : BRAND.surfaceAlt,
                   color: d === "OK" ? "#FFFFFF" : d === "DEL" ? BRAND.muted : BRAND.text,
                   fontSize: d === "DEL" || d === "OK" ? 12 : 18, fontWeight: 700,
                   cursor: checking || (d === "OK" && pin.length < 4) ? "not-allowed" : "pointer",
@@ -783,8 +781,7 @@
               </div>
               <div style={{ fontSize: 12, color: forced ? BRAND.goldLight : BRAND.muted, marginBottom: 16 }}>
                 {forced
-                  ? `${player.name}: For your privacy, you must replace the default PIN (1234) with a unique 4–8 digit PIN before accessing private records.`
-                  : `${player.name} (${player.memberId}) · Choose a unique 4–8 digit PIN`}
+                  ? `player.name:Foryourprivacy,youmustreplacethedefaultPIN(1234)withaunique4–8digitPINbeforeaccessingprivaterecords.`:`{player.name} (${player.memberId}) · Choose a unique 4–8 digit PIN`}
               </div>
               {!forced && (
                 <div style={{ marginBottom: 12 }}>
@@ -1297,7 +1294,7 @@
               <button onClick={() => { setSelectedT(null); setDivFilter("all"); }} style={{ display: "inline-flex", alignItems: "center", gap: 6, background: BRAND.surface, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "8px 14px", color: BRAND.text, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
                 <Icon name="chevronLeft" size={15} /> Back to Events
               </button>
-              <button onClick={() => shareToWhatsApp(`🏆 ${selectedT.name} (${selectedT.location} · ${selectedT.date})\nFollow live scores & standings on the Lebanon Touch Association Portal!`)}
+              <button onClick={() => shareToWhatsApp(`🏆 selectedT.name({selectedT.location} · ${selectedT.date})\nFollow live scores & standings on the Lebanon Touch Association Portal!`)}
                 style={{ display: "inline-flex", alignItems: "center", gap: 6, background: `${BRAND.leafGreen}18`, border: `1px solid ${BRAND.leafGreen}45`, borderRadius: 9, padding: "8px 12px", color: BRAND.leafLight, fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
                 <Icon name="share" size={13} /> Share Tournament
               </button>
@@ -1325,8 +1322,7 @@
               {["all", ...DIVISIONS].map(d => (
                 <button key={d} onClick={() => setDivFilter(d)} style={{
                   padding: "5px 11px", borderRadius: 8, flexShrink: 0,
-                  border: `1px solid ${divFilter === d ? BRAND.leafLight : BRAND.border}`,
-                  background: divFilter === d ? `${BRAND.leafGreen}22` : BRAND.surface,
+                  border: `1px solid divFilter===d?BRAND.leafLight:BRAND.border`,background:divFilter===d?`{BRAND.leafGreen}22` : BRAND.surface,
                   color: divFilter === d ? BRAND.leafLight : BRAND.muted, fontSize: 11, fontWeight: 600, cursor: "pointer"
                 }}>{d === "all" ? "All Divisions" : d}</button>
               ))}
@@ -1417,8 +1413,7 @@
               {["all", ...DIVISIONS].map(d => (
                 <button key={d} onClick={() => setDivFilter(d)} style={{
                   padding: "5px 11px", borderRadius: 8, flexShrink: 0,
-                  border: `1px solid ${divFilter === d ? BRAND.leafLight : BRAND.border}`,
-                  background: divFilter === d ? `${BRAND.leafGreen}22` : BRAND.surface,
+                  border: `1px solid divFilter===d?BRAND.leafLight:BRAND.border`,background:divFilter===d?`{BRAND.leafGreen}22` : BRAND.surface,
                   color: divFilter === d ? BRAND.leafLight : BRAND.muted, fontSize: 11, fontWeight: 600, cursor: "pointer"
                 }}>{d === "all" ? "All 9 Divisions" : d}</button>
               ))}
@@ -1435,8 +1430,7 @@
                 ].map(([sc, lbl]) => (
                   <button key={sc} onClick={() => setStandingsScope(sc)} style={{
                     padding: "6px 13px", borderRadius: 8, flexShrink: 0,
-                    border: `1px solid ${standingsScope === sc ? BRAND.magenta : BRAND.border}`,
-                    background: standingsScope === sc ? `${BRAND.magenta}22` : BRAND.surface,
+                    border: `1px solid standingsScope===sc?BRAND.magenta:BRAND.border`,background:standingsScope===sc?`{BRAND.magenta}22` : BRAND.surface,
                     color: standingsScope === sc ? BRAND.magentaLight : BRAND.muted, fontSize: 11, fontWeight: 700, cursor: "pointer"
                   }}>{lbl}</button>
                 ))}
@@ -1493,7 +1487,7 @@
                     </div>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 11, color: BRAND.muted, paddingTop: 8, borderTop: `1px solid ${BRAND.border}` }}>
                       <span>{m.round} {m.date ? `· ${m.date}` : ""} {m.time ? `· ${m.time}` : ""} {m.pitch ? `· ${m.pitch}` : ""}</span>
-                      <button onClick={() => shareToWhatsApp(`🏉 ${m.tournament} (${m.division})\n${m.home} ${m.homeScore ?? ""} vs ${m.awayScore ?? ""} ${m.away} (${String(m.status || "").toUpperCase()})`)}
+                      <button onClick={() => shareToWhatsApp(`🏉 m.tournament({m.division})\n${m.home} ${m.homeScore ?? ""} vs ${m.awayScore ?? ""} m.away({String(m.status || "").toUpperCase()})`)}
                         style={{ background: "none", border: "none", color: BRAND.leafLight, fontSize: 11, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4 }}>
                         <Icon name="share" size={12} /> Share
                       </button>
@@ -1509,8 +1503,7 @@
                 {filters.map(f => (
                   <button key={f} onClick={() => setFilter(f)} style={{
                     padding: "6px 13px", borderRadius: 8, flexShrink: 0,
-                    border: `1px solid ${filter === f ? BRAND.magenta : BRAND.border}`,
-                    background: filter === f ? `${BRAND.magenta}22` : BRAND.surface,
+                    border: `1px solid filter===f?BRAND.magenta:BRAND.border`,background:filter===f?`{BRAND.magenta}22` : BRAND.surface,
                     color: filter === f ? BRAND.magentaLight : BRAND.muted, fontSize: 11, fontWeight: 600, cursor: "pointer", textTransform: "capitalize"
                   }}>{f}</button>
                 ))}
@@ -1578,8 +1571,7 @@
       );
       const FB = ({ active, color, label, onClick }) => (
         <button onClick={onClick} style={{
-          padding: "5px 12px", borderRadius: 8, flexShrink: 0, border: `1px solid ${active ? color : BRAND.border}`,
-          background: active ? `${color}20` : BRAND.surface, color: active ? color : BRAND.muted, fontSize: 11, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap"
+          padding: "5px 12px", borderRadius: 8, flexShrink: 0, border: `1px solid active?color:BRAND.border`,background:active?`{color}20` : BRAND.surface, color: active ? color : BRAND.muted, fontSize: 11, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap"
         }}>{label}</button>
       );
       return (
@@ -1599,8 +1591,7 @@
               {[["division", "Division"], ["status", "Status"], ["position", "Position"], ["club", "Club"]].map(([key, label]) => (
                 <button key={key} onClick={() => setSection(key)} style={{
                   flex: isDesktop ? "initial" : 1, padding: "9px 12px", borderRadius: 10,
-                  border: `1px solid ${section === key ? BRAND.magenta : BRAND.border}`,
-                  background: section === key ? `${BRAND.magenta}20` : BRAND.surface,
+                  border: `1px solid section===key?BRAND.magenta:BRAND.border`,background:section===key?`{BRAND.magenta}20` : BRAND.surface,
                   color: section === key ? BRAND.magentaLight : BRAND.muted, fontSize: 11, fontWeight: 700, cursor: "pointer", textTransform: "uppercase"
                 }}>{label}</button>
               ))}
@@ -1731,114 +1722,36 @@
           )}
           <div style={{ marginBottom: 22 }}>
             <SH title="NATIONAL SQUADS" subtitle="Official FIT World & Regional Standings" />
-           <div
-  style={{
-    display: "grid",
-    gridTemplateColumns: isDesktop ? `repeat(${Math.min(nationalTeam.length || 3, 4)}, 1fr)` : "1fr",
-    gap: 12,
-    alignItems: "stretch"
-  }}
->
-  {nationalTeam.map((t, idx) => (
-    <Card
-      key={idx}
-      hover
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        height: "100%"
-      }}
-    >
-      {/* Fixed-height frame on desktop keeps text below aligned; objectFit: "contain" preserves full photo ratio */}
-      <div
-        style={{
-          width: "100%",
-          height: isDesktop ? 220 : "auto",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          borderRadius: 10,
-          marginBottom: 12,
-          overflow: "hidden",
-          background: BRAND.surfaceAlt
-        }}
-      >
-        {t.imageUrl ? (
-          <img
-            src={t.imageUrl}
-            alt={t.division}
-            style={{
-              maxWidth: "100%",
-              maxHeight: "100%",
-              width: "auto",
-              height: "auto",
-              display: "block",
-              objectFit: "contain"
-            }}
-          />
-        ) : (
-          <LTLogo size={48} flag={t.flag} />
-        )}
-      </div>
-
-      {/* Text section */}
-      <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: 10
-          }}
-        >
-          <span
-            style={{
-              fontSize: 11,
-              color: BRAND.magentaLight,
-              fontWeight: 700,
-              letterSpacing: "0.08em",
-              textTransform: "uppercase"
-            }}
-          >
-            {t.division}
-          </span>
-          <LTLogo size={28} flag={t.flag} />
-        </div>
-
-        <div
-          className="tabular"
-          style={{
-            fontFamily: "'Bebas Neue', sans-serif",
-            fontSize: 26,
-            color: "#FFFFFF"
-          }}
-        >
-          {t.rank}
-        </div>
-
-        <div style={{ fontSize: 11, color: BRAND.muted, marginBottom: 10 }}>
-          {t.players} active squad members
-        </div>
-
-        <div
-          style={{
-            marginTop: "auto",
-            paddingTop: 8,
-            borderTop: `1px solid ${BRAND.border}`,
-            fontSize: 11,
-            color: BRAND.leafLight,
-            fontWeight: 600,
-            display: "flex",
-            alignItems: "center",
-            gap: 5
-          }}
-        >
-          <Icon name="calendar" size={12} /> {t.nextMatch || "Schedule TBA"}
-        </div>
-      </div>
-    </Card>
-  ))}
-</div>            </div>
+            <div style={{ display: "grid", gridTemplateColumns: isDesktop ? `repeat(${Math.min(nationalTeam.length || 3, 4)}, 1fr)` : "1fr", gap: 12, alignItems: "start" }}>
+              {nationalTeam.map((t, idx) => (
+                <Card key={idx} hover>
+                  {t.imageUrl && (
+                    <img
+                      src={t.imageUrl}
+                      alt={t.division}
+                      style={{
+                        width: "100%",
+                        height: "auto",
+                        display: "block",
+                        objectFit: "contain",
+                        borderRadius: 10,
+                        marginBottom: 12,
+                        background: BRAND.surfaceAlt
+                      }}
+                    />
+                  )}
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                    <span style={{ fontSize: 11, color: BRAND.magentaLight, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>{t.division}</span>
+                    <LTLogo size={28} flag={t.flag} />
+                  </div>
+                  <div className="tabular" style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 26, color: "#FFFFFF" }}>{t.rank}</div>
+                  <div style={{ fontSize: 11, color: BRAND.muted, marginBottom: 10 }}>{t.players} active squad members</div>
+                  <div style={{ paddingTop: 8, borderTop: `1px solid ${BRAND.border}`, fontSize: 11, color: BRAND.leafLight, fontWeight: 600, display: "flex", alignItems: "center", gap: 5 }}>
+                    <Icon name="calendar" size={12} /> {t.nextMatch || "Schedule TBA"}
+                  </div>
+                </Card>
+              ))}
+            </div>
           </div>
           <div>
             <SH title="NATIONAL RANKING LEADERS" action="Full Leaderboard" onAction={() => setScreen("players")} />
@@ -2273,9 +2186,7 @@
           const subtotal = unitPrice * qty;
           const variantParts = [
             entry.color && entry.color !== "Default" ? `Color: ${entry.color}` : null,
-            entry.size ? `Size: ${entry.size}` : null
-          ].filter(Boolean).join(", ");
-          return `${idx + 1}. ${entry.name}${variantParts ? ` (${variantParts})` : ""} — Qty: ${qty} × ${unitPrice.toLocaleString()} ${curr} = ${subtotal.toLocaleString()} ${curr}`;
+            entry.size ? `Size: entry.size`:null].filter(Boolean).join(",");return`{idx + 1}. entry.name{variantParts ? ` (${variantParts})` : ""} — Qty: ${qty} × ${unitPrice.toLocaleString()} ${curr} = ${subtotal.toLocaleString()} ${curr}`;
         });
 
         const formattedMessage = [
@@ -2295,8 +2206,8 @@
         ].filter(v => v !== null).join("\n");
 
         const subject = items.length === 1
-          ? `Shop Order [${orderRef}]: ${items[0].name}${items[0].size ? ` (${items[0].size})` : ""} ×${totalQty}`
-          : `Shop Order [${orderRef}]: ${totalQty} items (${totalSummary})`;
+          ? `Shop Order [${orderRef}]: items[0].name{items[0].size ? ` (${items[0].size})` : ""} ×${totalQty}`
+          : `Shop Order [${orderRef}]: totalQtyitems({totalSummary})`;
 
         setSubmittingOrder(true);
         setSyncStatus("Submitting Order...");
@@ -2335,7 +2246,7 @@
         const cleanColor = chosenColor && chosenColor !== "Default" ? chosenColor : "";
         const cleanSize = chosenSize || "";
         const addQty = Math.max(1, Number(qty) || 1);
-        const key = `${item.id}::${cleanColor}::${cleanSize}`;
+        const key = `item.id::{cleanColor}::${cleanSize}`;
 
         setCart(prev => {
           const existingIdx = prev.findIndex(c => c.key === key);
@@ -4574,3 +4485,4 @@
   </script>
 </body>
 </html>
+
