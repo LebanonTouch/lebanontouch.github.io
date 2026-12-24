@@ -1143,7 +1143,7 @@
           />
           {[
             { title: "CLUBS", list: visibleClubs.filter(c => !isExhibitionClub(c, c.name)) },
-            { title: "EXHIBITION TEAMS", subtitle: "Select teams, separate from the affiliated clubs", list: visibleClubs.filter(c => isExhibitionClub(c, c.name)) }
+            { title: "EXHIBITION TEAMS", subtitle: "Selection of players from all clubs", list: visibleClubs.filter(c => isExhibitionClub(c, c.name)) }
           ].filter(group => group.list.length > 0).map((group, groupIdx) => (
           <div key={group.title} style={groupIdx > 0 ? { marginTop: 30, paddingTop: 24, borderTop: `1px solid ${BRAND.border}` } : undefined}>
           <SH title={group.title} subtitle={group.subtitle} />
@@ -1162,7 +1162,6 @@
                         <Icon name="pin" size={12} /> {isEx ? "National Select Exhibition" : (c.city || "Lebanon")}
                       </div>
                     </div>
-                    <Badge status={c.status || "active"} />
                   </div>
                   {isEx ? (
                     <div style={{ background: BRAND.bg, border: `1px solid ${BRAND.border}`, borderRadius: 8, padding: "10px 12px", fontSize: 11, color: BRAND.muted, lineHeight: 1.5 }}>
