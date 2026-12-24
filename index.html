@@ -126,6 +126,12 @@
     .foot-links { display: flex; align-items: center; gap: 22px; }
     .foot-in { max-width: 1240px; margin: 0 auto; padding: 28px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px; }
 
+    @media (min-width: 1024px) {
+      .newsgrid:not(.single) { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 44px 28px; }
+      .newsgrid .third { grid-column: span 2; }
+      .newsgrid .half { grid-column: span 3; }
+      .newsgrid .third h2 { font-size: 21px; }
+    }
     @media (max-width: 1023px) {
       .top { position: static; }
       .top-in { height: 92px; padding: 0 14px; justify-content: center; }
@@ -1731,6 +1737,11 @@
         </div>
       );
     };
+    // Computer layout: rows of three or two, never one article left alone (3, 2+2, 3+2, 3+3, 3+2+2, ...)
+    const newsSpan = (idx, total) => {
+      const pairs = total === 1 ? 0 : (3 - (total % 3)) % 3; // how many rows of two are needed
+      return idx < pairs * 2 ? "half" : "third";
+    };
     const News = ({ news }) => {
       const [activeArticle, setActiveArticle] = useState(null);
       return (
@@ -1740,8 +1751,8 @@
             <p style={{ color: BRAND.muted, padding: "28px 0" }}>No news articles published yet.</p>
           ) : (
             <div className={`newsgrid${news.length === 1 ? " single" : ""}`}>
-              {news.map(item => (
-                <article key={item.id} onClick={() => setActiveArticle(item)} style={{ cursor: "pointer" }}>
+              {news.map((item, idx) => (
+                <article key={item.id} className={newsSpan(idx, news.length)} onClick={() => setActiveArticle(item)} style={{ cursor: "pointer" }}>
                   {item.imageUrl && <img src={largePhoto(item.imageUrl)} alt={item.title} />}
                   <h2 className="display">{item.title}</h2>
                   <p style={{ fontSize: 16, color: BRAND.muted }}>{item.summary}</p>
@@ -4382,7 +4393,7 @@
                   {screen === "membership" && <Membership memberships={data.memberships} clubNames={clubNames} setSyncStatus={setSyncStatus} onOpenPrivacy={() => navigateTo("privacy")} />}
                   {screen === "about" && <AboutAndContact setSyncStatus={setSyncStatus} onOpenPrivacy={() => navigateTo("privacy")} />}
                   {screen === "privacy" && <PrivacyPolicy />}
-                  {screen === "admin" && <Admin players={data.players} clubs={data.clubs} tournaments={data.tournaments} matches={data.matches} referees={data.referees} news={data.news} highlights={data.highlights} nationalTeam={data.nationalTeam} memberships={data.memberships} shop={data.shop} onRefresh={fetchAllData} setSyncStatus={setSyncStatus} />}
+                  {screen === "admin" && <Admin players={[...data.players].sort((a, b) => String(a.name).localeCompare(String(b.name)))} clubs={data.clubs} tournaments={data.tournaments} matches={data.matches} referees={data.referees} news={data.news} highlights={data.highlights} nationalTeam={data.nationalTeam} memberships={data.memberships} shop={data.shop} onRefresh={fetchAllData} setSyncStatus={setSyncStatus} />}
                 </>
               )}
             </div>
