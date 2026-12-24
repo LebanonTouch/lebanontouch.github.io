@@ -143,8 +143,8 @@
       .section-head p { font-size: 14px; }
       .page h3.display, .club h3 { font-size: 18px !important; }
       .newsgrid h2 { margin: 12px 0 6px; }
-      .foot-in { flex-direction: column; justify-content: center; gap: 18px; padding: 26px 18px; }
-      .foot-links { flex-direction: column-reverse; align-items: stretch; gap: 14px !important; width: 100%; }
+      .foot-in { flex-direction: column; justify-content: center; gap: 16px; padding: 24px 18px 8px; }
+      .foot-links { flex-direction: column-reverse; align-items: stretch; gap: 8px !important; width: 100%; }
       .foot-links .textlink { align-self: center; }
       .foot-in { width: max-content; max-width: 100%; }
       .hero { grid-template-columns: 1fr; min-height: 0; }
@@ -156,7 +156,9 @@
       .hero-text p { font-size: 15px; }
       .cta { padding: 11px 17px; font-size: 15px; }
               .section { margin-top: 36px; }
-      body { padding-bottom: 78px; }
+      body { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+      .app { display: flex; flex-direction: column; min-height: calc(100vh - 66px); min-height: calc(100dvh - 66px - env(safe-area-inset-bottom)); }
+      .app > main { flex: 1; }
     }
     @media (max-width: 640px) {
       .prow { grid-template-columns: 40px 46px minmax(0, 1fr) auto; gap: 10px; }
@@ -350,7 +352,7 @@
       const CAP = 0.686; // height of a capital letter in Archivo, as a share of the font size
       const lines = [
         { text: "LEBANON TOUCH", font: size, stretch: "84%", weight: 900, color: BRAND.text },
-        { text: "ASSOCIATION", font: size * 0.76, stretch: "125%", weight: 900, color: BRAND.magenta },
+        { text: "ASSOCIATION", font: size * 0.65, stretch: "122%", weight: 800, color: BRAND.magenta },
         { text: "FIT MEMBER NATION", font: size * 0.52, stretch: "112%", weight: 900, color: BRAND.leafGreen }
       ];
       const refs = React.useRef([]);
@@ -1678,9 +1680,9 @@
     );
     const Dashboard = ({ setScreen, setSelectedPlayer, players, nationalTeam, news }) => {
       const [activeArticle, setActiveArticle] = useState(null);
-      const lead = news && news[0];
-      const next = news && news[1];
-      const fallback = nationalTeam.find(t => t.imageUrl);
+      // Only the article chosen in Admin (Show on Home) appears here, never the latest one by default
+      const lead = (news || []).find(n => n.featured === true);
+      const fallback = [...nationalTeam].reverse().find(t => t.imageUrl);
       const leadPhoto = (lead && lead.imageUrl) || (fallback && fallback.imageUrl);
       return (
         <div>
@@ -1692,24 +1694,15 @@
               {lead && <p style={{ fontSize: 15 }}>{lead.category || "News"}, {formatDay(lead.date)}</p>}
               <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "12px 24px" }}>
                 {lead && <button className="cta" onClick={() => setActiveArticle(lead)}>Read the story</button>}
-                {lead && <button className="textlink" onClick={() => setScreen("news")}>All news</button>}
+                {news && news.length > 0 && <button className="textlink" onClick={() => setScreen("news")}>All news</button>}
               </div>
             </div>
-            <div className="hero-photo" onClick={() => lead && setActiveArticle(lead)}>
+            <div className="hero-photo" style={{ cursor: lead ? "pointer" : "default" }} onClick={() => lead && setActiveArticle(lead)}>
               <div className="petal" />
-              {leadPhoto ? <img src={largePhoto(leadPhoto)} alt={lead ? lead.title : ""} /> : <div className="petal" />}
+              {leadPhoto ? <img src={largePhoto(leadPhoto)} alt={lead ? lead.title : "Lebanon national squad"} /> : <div className="petal" />}
             </div>
           </section>
           <div className="page" style={{ paddingTop: 0 }}>
-            {next && (
-              <button className="plain section" onClick={() => setActiveArticle(next)} style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "center", width: "100%" }}>
-                {next.imageUrl && <img src={next.imageUrl} alt="" style={{ width: 300, maxWidth: "100%", aspectRatio: "16 / 9", objectFit: "cover", borderRadius: 4 }} />}
-                <span style={{ flex: "1 1 280px" }}>
-                  <span className="display" style={{ display: "block", fontSize: 24 }}>{next.title}</span>
-                  <span style={{ display: "block", color: BRAND.muted, marginTop: 8 }}>{next.summary}</span>
-                </span>
-              </button>
-            )}
             <section className="section">
               <SH title="National Squads" subtitle="Official FIT World & Regional Standings" />
               <div className="squads">
@@ -3030,6 +3023,7 @@
       const [savingClub, setSavingClub] = useState(false);
       const [uploadingPlayerId, setUploadingPlayerId] = useState(null);
       // News state
+      const [homeNewsBusy, setHomeNewsBusy] = useState(null); // id of the article being switched on or off Home
       const [newsModal, setNewsModal] = useState(null);
       const [newsFile, setNewsFile] = useState(null);
       // Squads & Stats & Highlights & Membership state
@@ -3535,6 +3529,22 @@
           if (res.ok) { setSyncStatus("Saved"); setNewsModal(null); setNewsFile(null); await onRefresh(true); }
           else { alert(res.error || "Failed to publish news"); setSyncStatus(""); }
         };
+        // One main story at a time: the others are switched off first, then the chosen one is switched on
+        const saveFeatured = (n, featured) => adminPost({ action: "saveNews", pin: adminPass, ...n, existingImageUrl: n.imageUrl || "", featured });
+        const handleShowOnHome = async (article) => {
+          if (homeNewsBusy) return;
+          const turnOn = article.featured !== true;
+          setHomeNewsBusy(article.id); setSyncStatus("Saving...");
+          let res = { ok: true };
+          for (const n of news) {
+            if (res.ok && n.featured === true && (n.id !== article.id || !turnOn)) res = await saveFeatured(n, false);
+          }
+          if (res.ok && turnOn) res = await saveFeatured(article, true);
+          if (!res.ok) alert(res.error || "Could not update Home. Please try again.");
+          await onRefresh(true);
+          setHomeNewsBusy(null); setSyncStatus(res.ok ? "Saved" : "");
+        };
+        const onHomeId = (news.find(n => n.featured === true) || {}).id;
         const handleDeleteNews = async (id) => {
           if (!confirm("Delete this news article?")) return;
           setSyncStatus("Deleting...");
@@ -3547,7 +3557,7 @@
             <BackBtn />
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
               <div style={{ ...DISPLAY, fontSize: 20, color: BRAND.text }}>News &amp; Updates ({news.length})</div>
-              <button onClick={() => { setNewsFile(null); setNewsModal({ title: "", category: "Announcement", summary: "", body: "", featured: true }); }}
+              <button onClick={() => { setNewsFile(null); setNewsModal({ title: "", category: "Announcement", summary: "", body: "", featured: false }); }}
                 style={{ display: "inline-flex", alignItems: "center", gap: 6, background: BRAND.leafGreen, border: "none", borderRadius: 6, padding: "9px 14px", color: "#FFFFFF", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
                 <Icon name="plus" size={14} /> Publish article
               </button>
@@ -3564,6 +3574,11 @@
                   </div>
                   <div style={{ fontSize: 15.5, fontWeight: 700, color: BRAND.text, marginBottom: 4 }}>{n.title}</div>
                   <div style={{ fontSize: 14, color: BRAND.muted }}>{n.summary}</div>
+                  <button aria-pressed={n.id === onHomeId} disabled={!!homeNewsBusy} onClick={() => handleShowOnHome(n)}
+                    style={{ display: "inline-flex", alignItems: "center", gap: 7, marginTop: 12, padding: "9px 14px", borderRadius: 6, fontSize: 14, fontWeight: 700, cursor: "pointer", opacity: homeNewsBusy ? 0.6 : 1,
+                      background: n.id === onHomeId ? BRAND.leafGreen : "#FFFFFF", color: n.id === onHomeId ? "#FFFFFF" : BRAND.text, border: `1px solid ${n.id === onHomeId ? BRAND.leafGreen : BRAND.borderLight}` }}>
+                    <Icon name={n.id === onHomeId ? "check" : "home"} size={15} /> {homeNewsBusy === n.id ? "Saving..." : n.id === onHomeId ? "On Home (press to remove)" : "Show on Home"}
+                  </button>
                 </Card>
               ))}
             </div>
@@ -4310,7 +4325,7 @@
       }, [selectedPlayer, data.players]);
       const isHome = screen === "home" && !loading && !currentSelectedPlayer;
       return (
-        <div>
+        <div className="app">
           {/* Petal shapes traced from the flower in the logo, used on the home photo */}
           <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>
             <defs>
@@ -4374,10 +4389,10 @@
           </main>
           <footer className="foot">
             <div className="foot-in">
-              <BrandLockup size={isDesktop ? 25 : Math.min(30, window.innerWidth * 0.084)} onClick={() => navigateTo("home")} />
+              <BrandLockup size={isDesktop ? 25 : Math.min(25, window.innerWidth * 0.07)} onClick={() => navigateTo("home")} />
               <div className="foot-links">
                 <button className="textlink" style={{ color: BRAND.text }} onClick={() => navigateTo("privacy")}>Privacy Policy</button>
-                <SocialIconsBar size={isDesktop ? 18 : 25} box={isDesktop ? 32 : 54} />
+                <SocialIconsBar size={isDesktop ? 18 : 21} box={isDesktop ? 32 : 45} />
               </div>
             </div>
           </footer>
