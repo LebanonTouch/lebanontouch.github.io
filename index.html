@@ -418,6 +418,8 @@
       });
       return res.json();
     }
+    // Rank is shown only once an athlete has scored
+    const rankLabel = (p) => Number(p.tries) > 0 ? `#${p.rank}` : "–";
     const statusMeta = s => ({
       active: { color: BRAND.leafLight, label: "Active" },
       exhibition: { color: "#A78BFA", label: "Exhibition" },
@@ -697,7 +699,6 @@
         if (d === "" || pin.length >= 8) return;
         const next = pin + d;
         setPin(next);
-        if (next === "1234") submitPin(next);
       };
       return (
         <div style={{ textAlign: "center" }}>
@@ -746,7 +747,8 @@
         setErr("");
         if (!/^\d{4,8}$/.test(currentPin)) return setErr("Enter your current PIN (4–8 digits).");
         if (!/^\d{4,8}$/.test(newPin)) return setErr("New PIN must be 4 to 8 digits.");
-        if (newPin === "1234") return setErr("Default PIN 1234 is not allowed. Choose a unique PIN.");
+        if (newPin === "1234") return setErr("1234 is not allowed. Choose a different PIN.");
+        if (newPin === currentPin) return setErr("Your new PIN must be different from the current one.");
         if (newPin !== confirmPin) return setErr("New PINs do not match.");
         setSaving(true); setSyncStatus("Saving...");
         try {
@@ -782,7 +784,7 @@
               </div>
               <div style={{ fontSize: 12, color: forced ? BRAND.goldLight : BRAND.muted, marginBottom: 16 }}>
                 {forced
-                  ? `${player.name}: For your privacy, you must replace the default PIN (1234) with a unique 4–8 digit PIN before accessing private records.` : `${player.name} (${player.memberId}) · Choose a unique 4–8 digit PIN`}
+                  ? `${player.name}: For your privacy, please replace your temporary PIN with your own 4–8 digit PIN before accessing private records.` : `${player.name} (${player.memberId}) · Choose a unique 4–8 digit PIN`}
               </div>
               {!forced && (
                 <div style={{ marginBottom: 12 }}>
@@ -1065,8 +1067,8 @@
                   </div>
                 </div>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 14 }}>
-                {[["National Rank", `#${p.rank}`], ["Ranking Points", Number(p.points || 0).toLocaleString()], ["Tries Scored", p.tries], ["Touches Made", p.touches]].map(([l, v]) => (
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginBottom: 14 }}>
+                {[["National Rank", rankLabel(p)], ["Tries Scored", p.tries || 0], ["Matches Played", p.matchesPlayed || 0]].map(([l, v]) => (
                   <div key={l} style={{ background: BRAND.bg, border: `1px solid ${BRAND.border}`, borderRadius: 10, padding: "10px 12px" }}>
                     <div className="tabular" style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: accent, letterSpacing: "0.03em" }}>{v}</div>
                     <div style={{ fontSize: 10, color: BRAND.muted }}>{l}</div>
@@ -1081,7 +1083,7 @@
                   <Icon name="key" size={14} /> Change PIN
                 </button>
               </div>
-              <button onClick={() => shareToWhatsApp(`🇱🇧 Lebanon Touch Association — Official Athlete Profile\n${p.name} (${p.memberId})\nDivision: ${p.division || "Open"} · Club: ${p.club}\nNational Rank: #${p.rank} (${p.points} pts · ${p.tries} tries)`)}
+              <button onClick={() => shareToWhatsApp(`🇱🇧 Lebanon Touch Association — Official Athlete Profile\n${p.name} (${p.memberId})\nDivision: ${p.division || "Open"} · Club: ${p.club}\nNational Rank: ${rankLabel(p)} (${p.tries || 0} tries · ${p.matchesPlayed || 0} matches)`)}
                 style={{ width: "100%", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, background: `${BRAND.leafGreen}18`, border: `1px solid ${BRAND.leafGreen}45`, borderRadius: 9, padding: "8px 10px", color: BRAND.leafLight, fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
                 <Icon name="share" size={13} /> Share Athlete Profile on WhatsApp
               </button>
@@ -1117,8 +1119,7 @@
                 <Card>
                   <div style={{ fontSize: 11, fontWeight: 700, color: BRAND.muted, letterSpacing: "0.1em", marginBottom: 14 }}>2026 SEASON PERFORMANCE METRICS</div>
                   <Bar label="Tries Scored" value={p.tries} max={70} color={BRAND.magenta} />
-                  <Bar label="Touches Made" value={p.touches} max={250} color={BRAND.leafLight} />
-                  <Bar label="Ranking Points" value={p.points} max={4500} color={BRAND.goldLight} />
+                  <Bar label="Matches Played" value={p.matchesPlayed || 0} max={40} color={BRAND.leafLight} />
                 </Card>
               )}
             </div>
@@ -1144,7 +1145,6 @@
             {visibleClubs.map(c => {
               const isEx = isExhibitionClub(c, c.name);
               const roster = players.filter(p => p.club === c.name);
-              const totalPoints = roster.reduce((acc, p) => acc + Number(p.points || 0), 0);
               const totalTries = roster.reduce((acc, p) => acc + Number(p.tries || 0), 0);
               return (
                 <Card key={c.id || c.name} hover onClick={() => !isEx && onSelectClubPlayers(c.name)}>
@@ -1164,8 +1164,8 @@
                     </div>
                   ) : (
                     <>
-                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6, marginBottom: 12 }}>
-                        {[["Athletes", roster.length], ["Total Tries", totalTries], ["Club Pts", totalPoints.toLocaleString()]].map(([l, v]) => (
+                      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginBottom: 12 }}>
+                        {[["Athletes", roster.length], ["Total Tries", totalTries]].map(([l, v]) => (
                           <div key={l} style={{ background: BRAND.bg, border: `1px solid ${BRAND.border}`, borderRadius: 8, padding: "8px 6px", textAlign: "center" }}>
                             <div className="tabular" style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 18, color: BRAND.magentaLight }}>{v}</div>
                             <div style={{ fontSize: 9, color: BRAND.muted }}>{l}</div>
@@ -1245,6 +1245,27 @@
         </div>
       );
     };
+    // One table per division, so a club's Men, Women and Mixed results are never added together
+    const DivisionStandings = ({ matches, divFilter, options, clubMap, isInternational = false }) => {
+      const present = new Set(matches.map(m => String(m.division || "")));
+      const divisions = divFilter !== "all"
+        ? [divFilter]
+        : [...DIVISIONS.filter(d => present.has(d)), ...[...present].filter(d => d && !DIVISIONS.includes(d))];
+      const tables = divisions
+        .map(d => ({ division: d, standings: computeStandings(matches, d, options) }))
+        .filter(t => t.standings.length > 0);
+      if (!tables.length) return <StandingsTable standings={[]} clubMap={clubMap} isInternational={isInternational} />;
+      return (
+        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          {tables.map(t => (
+            <div key={t.division}>
+              <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", color: BRAND.muted, textTransform: "uppercase", marginBottom: 10, paddingLeft: 10, borderLeft: `3px solid ${BRAND.magenta}` }}>{t.division}</div>
+              <StandingsTable standings={t.standings} clubMap={clubMap} isInternational={isInternational} />
+            </div>
+          ))}
+        </div>
+      );
+    };
     const Tournaments = ({ tournaments, matches, clubs }) => {
       const [mainTab, setMainTab] = useState("tournaments");
       const [filter, setFilter] = useState("all");
@@ -1270,10 +1291,6 @@
         return m;
       }, [tournaments]);
       const getMatchTournament = (m) => tournamentMap[String(m.tournamentId)] || tournamentMap[String(m.tournament || "").trim().toLowerCase()] || null;
-      const scopedStandings = useMemo(
-        () => computeStandings(matches, divFilter, { tournaments, clubs, scope: standingsScope }),
-        [matches, divFilter, tournaments, clubs, standingsScope]
-      );
       const calendarMatches = useMemo(() => {
         return matches.filter(m => divFilter === "all" || m.division === divFilter);
       }, [matches, divFilter]);
@@ -1282,12 +1299,6 @@
         const tIsEx = String(selectedT.level || "").toLowerCase() === "exhibition";
         const rawTMatches = matches.filter(m => String(m.tournamentId) === String(selectedT.id) || String(m.tournament || "").trim() === String(selectedT.name || "").trim());
         const tMatches = rawTMatches.filter(m => divFilter === "all" || m.division === divFilter);
-        const tStandings = computeStandings(rawTMatches, divFilter, {
-          tournaments,
-          clubs,
-          scope: "tournament",
-          excludeExhibitionTeams: !tIsEx
-        });
         const rounds = [...new Set(tMatches.map(m => m.round).filter(Boolean))];
         return (
           <div>
@@ -1338,7 +1349,7 @@
               ))}
             </div>
             {detailTab === "standings" ? (
-              <StandingsTable standings={tStandings} clubMap={clubMap} isInternational={tIsIntl} />
+              <DivisionStandings matches={rawTMatches} divFilter={divFilter} options={{ tournaments, clubs, scope: "tournament", excludeExhibitionTeams: !tIsEx }} clubMap={clubMap} isInternational={tIsIntl} />
             ) : tMatches.length === 0 ? (
               <Card style={{ textAlign: "center", padding: "48px 20px" }}>
                 <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: "#FFFFFF" }}>NO FIXTURES PUBLISHED YET</div>
@@ -1436,8 +1447,10 @@
                   }}>{lbl}</button>
                 ))}
               </div>
-              <StandingsTable
-                standings={scopedStandings}
+              <DivisionStandings
+                matches={matches}
+                divFilter={divFilter}
+                options={{ tournaments, clubs, scope: standingsScope }}
                 clubMap={clubMap}
                 isInternational={standingsScope === "international" || standingsScope === "continental"}
               />
@@ -1610,7 +1623,7 @@
                   <tr style={{ background: BRAND.surfaceAlt, borderBottom: `1px solid ${BRAND.border}`, fontSize: 10, fontWeight: 700, color: BRAND.muted, letterSpacing: "0.08em", textTransform: "uppercase" }}>
                     <th style={{ padding: "12px 16px" }}>Rank</th><th style={{ padding: "12px 16px" }}>Player</th><th style={{ padding: "12px 16px" }}>Club</th>
                     <th style={{ padding: "12px 16px" }}>Division</th><th style={{ padding: "12px 16px" }}>Status</th>
-                    <th style={{ padding: "12px 16px", textAlign: "right" }}>Tries</th><th style={{ padding: "12px 16px", textAlign: "right" }}>Touches</th><th style={{ padding: "12px 16px", textAlign: "right" }}>Points</th>
+                    <th style={{ padding: "12px 16px", textAlign: "right" }}>Matches</th><th style={{ padding: "12px 16px", textAlign: "right" }}>Tries</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1618,7 +1631,7 @@
                     const accent = p.gender === "F" ? BRAND.magenta : BRAND.leafGreen;
                     return (
                       <tr key={p.id} onClick={() => setSelectedPlayer(p)} className="table-row" style={{ borderBottom: `1px solid ${BRAND.border}`, cursor: "pointer" }}>
-                        <td className="tabular" style={{ padding: "12px 16px", fontFamily: "'Bebas Neue', sans-serif", fontSize: 18, color: p.rank <= 3 ? BRAND.goldLight : BRAND.muted }}>#{p.rank}</td>
+                        <td className="tabular" style={{ padding: "12px 16px", fontFamily: "'Bebas Neue', sans-serif", fontSize: 18, color: p.rank <= 3 && Number(p.tries) > 0 ? BRAND.goldLight : BRAND.muted }}>{rankLabel(p)}</td>
                         <td style={{ padding: "12px 16px" }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                             <Avatar initials={p.photo} photoUrl={p.photoUrl} size={40} color={accent} />
@@ -1628,9 +1641,8 @@
                         <td style={{ padding: "12px 16px" }}><div style={{ display: "inline-flex", alignItems: "center", gap: 9, fontSize: 12, color: BRAND.text }}><ClubCrest name={p.club} logoUrl={clubMap[p.club] && clubMap[p.club].logoUrl} flag={clubMap[p.club] && clubMap[p.club].flag} size={30} /><span>{p.club}</span></div></td>
                         <td style={{ padding: "12px 16px", fontSize: 12, color: BRAND.muted }}>{p.division || (p.gender === "F" ? "Women Open" : "Men Open")}</td>
                         <td style={{ padding: "12px 16px" }}><Badge status={p.status} /></td>
-                        <td className="tabular" style={{ padding: "12px 16px", textAlign: "right", fontSize: 13, fontWeight: 600, color: BRAND.text }}>{p.tries}</td>
-                        <td className="tabular" style={{ padding: "12px 16px", textAlign: "right", fontSize: 13, fontWeight: 600, color: BRAND.muted }}>{p.touches}</td>
-                        <td className="tabular" style={{ padding: "12px 16px", textAlign: "right", fontFamily: "'Bebas Neue', sans-serif", fontSize: 19, color: BRAND.magentaLight }}>{Number(p.points || 0).toLocaleString()}</td>
+                        <td className="tabular" style={{ padding: "12px 16px", textAlign: "right", fontSize: 13, fontWeight: 600, color: BRAND.muted }}>{p.matchesPlayed || 0}</td>
+                        <td className="tabular" style={{ padding: "12px 16px", textAlign: "right", fontFamily: "'Bebas Neue', sans-serif", fontSize: 19, color: BRAND.magentaLight }}>{p.tries || 0}</td>
                       </tr>
                     );
                   })}
@@ -1644,13 +1656,13 @@
                   <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                     <Avatar initials={p.photo} photoUrl={p.photoUrl} size={50} color={p.status === "injured" ? BRAND.danger : p.status === "suspended" ? BRAND.gold : p.gender === "F" ? BRAND.magenta : BRAND.leafGreen} />
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: "#FFFFFF" }}>#{p.rank} {p.name}</div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: "#FFFFFF" }}>{rankLabel(p)} {p.name}</div>
                       <div style={{ fontSize: 11, color: BRAND.muted }}>{p.division || "Open"} · {p.position}</div>
                       <div style={{ display: "flex", gap: 6, marginTop: 5, alignItems: "center" }}><Badge status={p.status} /><span style={{ fontSize: 10, color: BRAND.dim }}>{String(p.club || "").replace(" TC", "")}</span></div>
                     </div>
                     <div style={{ textAlign: "right", flexShrink: 0 }}>
-                      <div className="tabular" style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 21, color: BRAND.magentaLight }}>{Number(p.points || 0).toLocaleString()}</div>
-                      <div className="tabular" style={{ fontSize: 10, color: BRAND.muted }}>{p.tries} tries</div>
+                      <div className="tabular" style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 21, color: BRAND.magentaLight }}>{p.tries || 0}</div>
+                      <div className="tabular" style={{ fontSize: 10, color: BRAND.muted }}>{Number(p.tries) === 1 ? "try" : "tries"} · {p.matchesPlayed || 0} {Number(p.matchesPlayed) === 1 ? "match" : "matches"}</div>
                     </div>
                   </div>
                 </Card>
@@ -1758,15 +1770,15 @@
               {players.slice(0, 3).map((p, idx) => (
                 <Card key={p.id} hover onClick={() => setSelectedPlayer(p)}>
                   <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                    <div className="tabular" style={{ width: 24, fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: idx === 0 ? BRAND.goldLight : BRAND.muted, textAlign: "center" }}>#{p.rank}</div>
+                    <div className="tabular" style={{ width: 24, fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: idx === 0 ? BRAND.goldLight : BRAND.muted, textAlign: "center" }}>{rankLabel(p)}</div>
                     <Avatar initials={p.photo} photoUrl={p.photoUrl} size={44} color={p.gender === "F" ? BRAND.magenta : BRAND.leafGreen} />
                     <div style={{ flex: 1 }}>
                       <div style={{ fontSize: 14, fontWeight: 700, color: "#FFFFFF" }}>{p.name}</div>
                       <div style={{ fontSize: 11, color: BRAND.muted, marginTop: 2 }}>{p.position} · {String(p.club || "").replace(" TC", "")}</div>
                     </div>
                     <div style={{ textAlign: "right" }}>
-                      <div className="tabular" style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 21, color: BRAND.magentaLight }}>{Number(p.points || 0).toLocaleString()}</div>
-                      <div className="tabular" style={{ fontSize: 10, color: BRAND.muted }}>{p.tries} tries</div>
+                      <div className="tabular" style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 21, color: BRAND.magentaLight }}>{p.tries || 0}</div>
+                      <div className="tabular" style={{ fontSize: 10, color: BRAND.muted }}>{Number(p.tries) === 1 ? "try" : "tries"} · {p.matchesPlayed || 0} {Number(p.matchesPlayed) === 1 ? "match" : "matches"}</div>
                     </div>
                   </div>
                 </Card>
@@ -1864,7 +1876,7 @@
     };
     const Membership = ({ memberships, clubNames, setSyncStatus, onOpenPrivacy }) => {
       const [formTier, setFormTier] = useState(null);
-      const [reg, setReg] = useState({ name: "", dob: "", city: "", club: clubNames[0], email: "", phone: "", guardianName: "", guardianPhone: "" });
+      const [reg, setReg] = useState({ name: "", dob: "", division: "", city: "", club: clubNames[0], email: "", phone: "", guardianName: "", guardianPhone: "" });
       const [privacyConsent, setPrivacyConsent] = useState(false);
       const [parentalConsent, setParentalConsent] = useState(false);
       const [sending, setSending] = useState(false);
@@ -1874,6 +1886,7 @@
       const handleEnroll = async () => {
         if (!reg.name.trim()) return alert("Please enter your full name.");
         if (!reg.dob) return alert("Please select your Date of Birth.");
+        if (!reg.division && !/referee/i.test(formTier || "")) return alert("Please choose a division.");
         if (!privacyConsent) return alert("Please agree to the LTA Privacy Policy & Data Processing Consent.");
         if (isMinor && (!parentalConsent || !reg.guardianName.trim())) {
           return alert("Parental/Legal Guardian consent and guardian full name are required for applicants under 18.");
@@ -1893,7 +1906,7 @@
             setFormTier(null);
             setPrivacyConsent(false);
             setParentalConsent(false);
-            setReg({ name: "", dob: "", city: "", club: clubNames[0], email: "", phone: "", guardianName: "", guardianPhone: "" });
+            setReg({ name: "", dob: "", division: "", city: "", club: clubNames[0], email: "", phone: "", guardianName: "", guardianPhone: "" });
             alert("Registration submitted to Lebanon Touch Association!");
           } else {
             alert(res.error || "Could not submit registration.");
@@ -1965,6 +1978,13 @@
                 <input key={key} type={type} placeholder={ph} value={reg[key]} onChange={e => setReg(r => ({ ...r, [key]: e.target.value }))}
                   style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "11px 13px", fontSize: 13, color: BRAND.text, outline: "none", marginBottom: 10 }} />
               ))}
+              {!/referee/i.test(formTier) && (
+                <select value={reg.division} onChange={e => setReg(r => ({ ...r, division: e.target.value }))}
+                  style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "11px 13px", fontSize: 13, color: BRAND.text, outline: "none", marginBottom: 10 }}>
+                  <option value="">Choose a division...</option>
+                  {DIVISIONS.map(d => <option key={d} value={d}>{d}</option>)}
+                </select>
+              )}
               <select value={reg.club} onChange={e => setReg(r => ({ ...r, club: e.target.value }))}
                 style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "11px 13px", fontSize: 13, color: BRAND.text, outline: "none", marginBottom: 12 }}>
                 {clubNames.map(c => <option key={c} value={c}>{c}</option>)}
@@ -2222,6 +2242,7 @@
             orderRef,
             phone,
             address,
+            notes,
             items
           });
           if (res && res.ok) {
@@ -2229,7 +2250,8 @@
             if (checkoutModal.clearCartOnSuccess) {
               setCart([]);
             }
-            setOrderSuccess({ orderRef, totalSummary, email });
+            // The backend sets the reference and the final total from the Shop sheet
+            setOrderSuccess({ orderRef: res.orderRef || orderRef, totalSummary: res.totalSummary || totalSummary, email });
           } else {
             alert((res && res.error) || "Could not submit your order. Please try again.");
             setSyncStatus("");
@@ -3130,14 +3152,40 @@
       // Referee state
       const [showAddRef, setShowAddRef] = useState(false);
       const [newRef, setNewRef] = useState({ name: "", level: "Regional", phone: "", email: "" });
+      // Every admin call goes through here: it never throws, so a dropped connection always shows a message
+      const adminPost = async (payload) => {
+        try {
+          const res = await postAction(payload);
+          if (res && res.authExpired) {
+            setAdminPass(null);
+            setAuthErr("Your admin session has expired. Please sign in again.");
+          }
+          return res || { ok: false, error: "No reply from the server. Please try again." };
+        } catch {
+          return { ok: false, error: "Connection error. Your change may not have been saved. Please check and try again." };
+        }
+      };
+      const [pinNotice, setPinNotice] = useState(null); // { name, pin } shown once after a PIN is issued
+      const PinNotice = () => pinNotice && (
+        <ModalShell onClose={() => setPinNotice(null)} maxWidth={400}>
+          <div style={{ textAlign: "center" }}>
+            <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: "#FFFFFF", letterSpacing: "0.06em" }}>TEMPORARY PIN FOR {pinNotice.name}</div>
+            <div className="tabular" style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 42, color: BRAND.leafLight, letterSpacing: "0.2em", margin: "12px 0" }}>{pinNotice.pin}</div>
+            <div style={{ fontSize: 12, color: BRAND.muted, lineHeight: 1.6, marginBottom: 16 }}>Send it to the athlete. They will choose their own PIN the first time they use it.</div>
+            <button onClick={() => shareToWhatsApp(`Hello ${pinNotice.name}, your temporary Lebanon Touch PIN is ${pinNotice.pin}. Open your athlete profile, tap "Photo & Edit", enter it and choose your own PIN. Please keep it private.`)}
+              style={{ width: "100%", padding: "13px", background: BRAND.leafGreen, color: "#FFFFFF", border: "none", borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: "pointer", marginBottom: 8 }}>SEND ON WHATSAPP</button>
+            <button onClick={() => setPinNotice(null)} style={{ width: "100%", padding: "11px", background: BRAND.surfaceAlt, color: BRAND.text, border: `1px solid ${BRAND.borderLight}`, borderRadius: 10, fontSize: 12, fontWeight: 700, cursor: "pointer" }}>Done</button>
+          </div>
+        </ModalShell>
+      );
       const handleAdminLogin = async (e) => {
         if (e) e.preventDefault();
         if (!passInput.trim()) return;
         setAuthLoading(true); setAuthErr("");
         try {
-          const res = await postAction({ action: "adminAuth", pin: passInput.trim() });
+          const res = await adminPost({ action: "adminAuth", pin: passInput.trim() });
           if (res.ok) {
-            setAdminPass(passInput.trim());
+            setAdminPass(res.token);
             setPassInput("");
             setRequests(res.requests || []);
             setAccessLogs(res.accessLogs || []);
@@ -3153,7 +3201,7 @@
       };
       const reloadAdminData = async () => {
         if (!adminPass) return;
-        const res = await postAction({ action: "adminAuth", pin: adminPass });
+        const res = await adminPost({ action: "adminAuth", pin: adminPass });
         if (res.ok) {
           setRequests(res.requests || []);
           setAccessLogs(res.accessLogs || []);
@@ -3194,9 +3242,10 @@
         const handleAddPlayer = async () => {
           if (!newPlayer.name.trim()) return alert("Please enter the athlete's full name.");
           setSyncStatus("Saving...");
-          const res = await postAction({ action: "addPlayer", pin: adminPass, ...newPlayer });
+          const res = await adminPost({ action: "addPlayer", pin: adminPass, ...newPlayer });
           if (res.ok) {
             setSyncStatus("Saved"); setShowAddPlayer(false);
+            setPinNotice({ name: res.name, pin: res.pin });
             setNewPlayer({ name: "", age: "22", city: "Beirut", gender: "M", division: "Men Open", position: "Middle", club: (clubs[0] && clubs[0].name) || "Beirut Tigers TC", height: "175cm", weight: "72kg" });
             await onRefresh(true);
           } else { alert(res.error || "Error adding athlete"); setSyncStatus(""); }
@@ -3204,19 +3253,26 @@
         const handleUpdatePlayer = async () => {
           if (!editPlayerModal) return;
           setSyncStatus("Saving...");
-          const res = await postAction({ action: "updatePlayer", pin: adminPass, playerId: editPlayerModal.id, ...editPlayerModal });
+          const res = await adminPost({ action: "updatePlayer", pin: adminPass, playerId: editPlayerModal.id, ...editPlayerModal });
           if (res.ok) { setSyncStatus("Saved"); setEditPlayerModal(null); await onRefresh(true); }
           else { alert(res.error || "Error updating athlete"); setSyncStatus(""); }
         };
         const handleResetPin = async (p) => {
-          if (!confirm(`Reset ${p.name}'s PIN back to default 1234 and clear lockouts?`)) return;
+          if (!confirm(`Issue a new temporary PIN for ${p.name}? Their current PIN will stop working.`)) return;
           setSyncStatus("Resetting PIN...");
-          const res = await postAction({ action: "adminResetPlayerPin", pin: adminPass, playerId: p.id });
-          if (res.ok) { setSyncStatus("PIN Reset"); alert(`${p.name}'s PIN is now 1234 (forced change on next login).`); }
+          const res = await adminPost({ action: "adminResetPlayerPin", pin: adminPass, playerId: p.id });
+          if (res.ok) { setSyncStatus("PIN Reset"); setPinNotice({ name: res.name, pin: res.pin }); }
           else { alert(res.error || "Reset failed"); setSyncStatus(""); }
+        };
+        // Load the saved injury note first, so editing stats can never erase it
+        const openEditPlayer = async (p) => {
+          setEditPlayerModal({ ...p, injury: "", injuryLoaded: false, injuryEdited: false });
+          const res = await adminPost({ action: "getInjuryNote", pin: adminPass, playerId: p.id });
+          if (res.ok) setEditPlayerModal(m => m && m.id === p.id ? { ...m, injury: res.injury, injuryLoaded: true } : m);
         };
         return (
           <div>
+            {PinNotice()}
             <BackBtn />
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
               <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF" }}>ATHLETE REGISTRY ({players.length})</div>
@@ -3231,14 +3287,14 @@
                     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                       <Avatar initials={p.photo} photoUrl={p.photoUrl} size={42} color={p.gender === "F" ? BRAND.magenta : BRAND.leafGreen} />
                       <div>
-                        <div style={{ fontSize: 14, fontWeight: 700, color: "#FFFFFF" }}>#{p.rank} {p.name}</div>
+                        <div style={{ fontSize: 14, fontWeight: 700, color: "#FFFFFF" }}>{rankLabel(p)} {p.name}</div>
                         <div style={{ fontSize: 11, color: BRAND.muted }}>{p.memberId} · {p.division || "Open"} · {p.club}</div>
                       </div>
                     </div>
                     <Badge status={p.status} />
                   </div>
                   <div style={{ display: "flex", gap: 8 }}>
-                    <button onClick={() => setEditPlayerModal({ ...p, injury: "" })} style={{ flex: 1, padding: "7px", background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`, borderRadius: 8, color: BRAND.text, fontSize: 11, fontWeight: 600, cursor: "pointer" }}>
+                    <button onClick={() => openEditPlayer(p)} style={{ flex: 1, padding: "7px", background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`, borderRadius: 8, color: BRAND.text, fontSize: 11, fontWeight: 600, cursor: "pointer" }}>
                       Edit Stats / Status
                     </button>
                     <button onClick={() => handleResetPin(p)} style={{ padding: "7px 10px", background: `${BRAND.gold}18`, border: `1px solid ${BRAND.gold}45`, borderRadius: 8, color: BRAND.goldLight, fontSize: 11, fontWeight: 600, cursor: "pointer" }}>
@@ -3254,8 +3310,8 @@
                   <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 20, color: "#FFFFFF" }}>EDIT ATHLETE — {editPlayerModal.name}</div>
                   <button onClick={() => setEditPlayerModal(null)} style={{ background: "none", border: "none", color: BRAND.muted, cursor: "pointer" }}><Icon name="x" size={18} /></button>
                 </div>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginBottom: 10 }}>
-                  {[["Rank", "rank"], ["Points", "points"], ["Tries", "tries"], ["Touches", "touches"], ["Age", "age"]].map(([lbl, k]) => (
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 10 }}>
+                  {[["Age", "age"]].map(([lbl, k]) => (
                     <div key={k}>
                       <div style={{ fontSize: 10, color: BRAND.muted, marginBottom: 3 }}>{lbl}</div>
                       <input type="number" value={editPlayerModal[k] ?? 0} onChange={e => setEditPlayerModal(m => ({ ...m, [k]: e.target.value }))}
@@ -3270,6 +3326,7 @@
                     </select>
                   </div>
                 </div>
+                <div style={{ fontSize: 11, color: BRAND.muted, marginBottom: 10 }}>{editPlayerModal.tries || 0} tries · {editPlayerModal.matchesPlayed || 0} matches played. Calculated from the players entered on each match.</div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 10 }}>
                   <div>
                     <div style={{ fontSize: 10, color: BRAND.muted, marginBottom: 3 }}>Division</div>
@@ -3294,8 +3351,8 @@
                   </select>
                 </div>
                 <div style={{ marginBottom: 14 }}>
-                  <div style={{ fontSize: 10, color: BRAND.danger, marginBottom: 3 }}>Confidential Injury Note (Protected Behind PIN)</div>
-                  <input type="text" placeholder="Leave blank if cleared, or enter injury note..." value={editPlayerModal.injury || ""} onChange={e => setEditPlayerModal(m => ({ ...m, injury: e.target.value }))}
+                  <div style={{ fontSize: 10, color: BRAND.danger, marginBottom: 3 }}>Confidential Injury Note (clear the text to remove it)</div>
+                  <input type="text" placeholder={editPlayerModal.injuryLoaded ? "No injury note" : "Loading saved note..."} disabled={!editPlayerModal.injuryLoaded} value={editPlayerModal.injury || ""} onChange={e => setEditPlayerModal(m => ({ ...m, injury: e.target.value, injuryEdited: true }))}
                     style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 8, padding: "9px 11px", fontSize: 12, color: "#FFFFFF" }} />
                 </div>
                 <button onClick={handleUpdatePlayer} style={{ width: "100%", padding: "12px", background: BRAND.magenta, color: "#FFFFFF", border: "none", borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
@@ -3338,7 +3395,7 @@
                     style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "11px 13px", fontSize: 13, color: BRAND.text }} />
                 </div>
                 <button onClick={handleAddPlayer} style={{ width: "100%", padding: "13px", background: BRAND.leafGreen, color: "#FFFFFF", border: "none", borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
-                  SAVE ATHLETE (DEFAULT PIN: 1234 — MUST CHANGE ON 1ST LOGIN)
+                  SAVE ATHLETE & CREATE PIN
                 </button>
               </ModalShell>
             )}
@@ -3350,21 +3407,27 @@
         const handleSaveTournament = async () => {
           if (!tournModal || !tournModal.name) return alert("Enter tournament name.");
           setSyncStatus("Saving...");
-          const res = await postAction({ action: "saveTournament", pin: adminPass, ...tournModal });
+          const res = await adminPost({ action: "saveTournament", pin: adminPass, ...tournModal });
           if (res.ok) { setSyncStatus("Saved"); setTournModal(null); await onRefresh(true); }
           else { alert(res.error || "Failed to save tournament"); setSyncStatus(""); }
         };
         const handleDeleteTournament = async (id) => {
-          if (!confirm("Delete this tournament?")) return;
+          const t = tournaments.find(x => String(x.id) === String(id));
+          const count = matches.filter(m => m.tournamentId ? String(m.tournamentId) === String(id) : String(m.tournament || "").trim() === String((t && t.name) || "").trim()).length;
+          if (!confirm(count ? `Delete this tournament and its ${count} match${count === 1 ? "" : "es"}? This cannot be undone.` : "Delete this tournament?")) return;
           setSyncStatus("Deleting...");
-          const res = await postAction({ action: "deleteTournament", pin: adminPass, id });
+          const res = await adminPost({ action: "deleteTournament", pin: adminPass, id });
           if (res.ok) { setSyncStatus("Deleted"); await onRefresh(true); }
+          else { alert(res.error || "Could not save. Please try again."); setSyncStatus(""); }
         };
         const handleSaveMatch = async () => {
           if (!matchModal || !matchModal.home || !matchModal.away) return alert("Enter home and away teams.");
+          const scoredTries = (matchModal.lineup || []).reduce((n, s) => n + s.tries, 0);
+          const totalScore = (Number(matchModal.homeScore) || 0) + (Number(matchModal.awayScore) || 0);
+          if (scoredTries > totalScore && !confirm(`You entered ${scoredTries} tries for players, but the score adds up to ${totalScore}. Save anyway?`)) return;
           setSyncStatus("Saving...");
           const tObj = tournaments.find(t => String(t.id) === String(matchModal.tournamentId));
-          const res = await postAction({
+          const res = await adminPost({
             action: "saveMatch",
             pin: adminPass,
             ...matchModal,
@@ -3376,8 +3439,9 @@
         const handleDeleteMatch = async (id) => {
           if (!confirm("Delete this match?")) return;
           setSyncStatus("Deleting...");
-          const res = await postAction({ action: "deleteMatch", pin: adminPass, id });
+          const res = await adminPost({ action: "deleteMatch", pin: adminPass, id });
           if (res.ok) { setSyncStatus("Deleted"); await onRefresh(true); }
+          else { alert(res.error || "Could not save. Please try again."); setSyncStatus(""); }
         };
         return (
           <div>
@@ -3512,6 +3576,56 @@
                     {referees.map(r => <option key={r.id} value={r.name}>{r.name}</option>)}
                   </select>
                 </div>
+                {(() => {
+                  const lineup = matchModal.lineup || [];
+                  const inLineup = (p) => lineup.some(x => String(x.id) === String(p.id));
+                  const addPlayers = (list) => setMatchModal(m => ({ ...m, lineup: [...(m.lineup || []), ...list.map(p => ({ id: String(p.id), tries: 0 }))] }));
+                  // A club's players in this match's division, or the whole club if none are registered in it
+                  const squadOf = (club) => {
+                    const all = players.filter(p => p.club === club);
+                    const inDivision = all.filter(p => p.division === matchModal.division);
+                    return inDivision.length ? inDivision : all;
+                  };
+                  const btn = { width: 34, height: 34, borderRadius: 8, background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`, color: BRAND.text, fontSize: 17, cursor: "pointer", flexShrink: 0 };
+                  return (
+                    <div style={{ background: BRAND.bg, border: `1px solid ${BRAND.border}`, borderRadius: 10, padding: 12, marginBottom: 14 }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: "#FFFFFF", marginBottom: 2 }}>PLAYERS &amp; TRIES ({lineup.length})</div>
+                      <div style={{ fontSize: 11, color: BRAND.muted, lineHeight: 1.5, marginBottom: 10 }}>Add everyone who played, then set their tries. Counts once the match is Final. Exhibition matches do not count.</div>
+                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
+                        {[...new Set([matchModal.home, matchModal.away])].map(club => {
+                          const missing = squadOf(club).filter(p => !inLineup(p));
+                          return missing.length > 0 && (
+                            <button key={club} onClick={() => addPlayers(missing)} style={{ flex: 1, padding: "9px 10px", background: `${BRAND.leafGreen}22`, border: `1px solid ${BRAND.leafGreen}50`, borderRadius: 8, color: BRAND.leafLight, fontSize: 11, fontWeight: 700, cursor: "pointer" }}>Add all {club} ({missing.length})</button>
+                          );
+                        })}
+                      </div>
+                      {lineup.map(entry => {
+                        const pl = players.find(p => String(p.id) === String(entry.id));
+                        const name = pl ? pl.name : `Player ${entry.id}`;
+                        const step = (d) => setMatchModal(m => ({ ...m, lineup: m.lineup.map(x => x.id === entry.id ? { ...x, tries: Math.min(50, Math.max(0, x.tries + d)) } : x) }));
+                        return (
+                          <div key={entry.id} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                            <div style={{ flex: 1, minWidth: 0, fontSize: 13, color: BRAND.text }}>{name} <span style={{ fontSize: 11, color: BRAND.muted }}>{pl ? pl.club : ""}</span></div>
+                            <button aria-label={`One try less for ${name}`} onClick={() => step(-1)} style={btn}>−</button>
+                            <span className="tabular" style={{ minWidth: 18, textAlign: "center", fontSize: 14, fontWeight: 700, color: entry.tries ? "#FFFFFF" : BRAND.dim }}>{entry.tries}</span>
+                            <button aria-label={`One try more for ${name}`} onClick={() => step(1)} style={btn}>+</button>
+                            <button aria-label={`Remove ${name}, did not play`} title="Did not play" onClick={() => setMatchModal(m => ({ ...m, lineup: m.lineup.filter(x => x.id !== entry.id) }))} style={{ ...btn, background: "transparent", border: "none", color: BRAND.danger, display: "inline-flex", alignItems: "center", justifyContent: "center" }}><Icon name="x" size={16} /></button>
+                          </div>
+                        );
+                      })}
+                      <select aria-label="Add a player" value="" onChange={e => { const p = players.find(x => String(x.id) === e.target.value); if (p) addPlayers([p]); }}
+                        style={{ width: "100%", background: BRAND.surface, border: `1px solid ${BRAND.borderLight}`, borderRadius: 9, padding: "10px", fontSize: 13, color: BRAND.text }}>
+                        <option value="">Add one player...</option>
+                        {[["From these two clubs", true], ["Other players", false]].map(([label, own]) => {
+                          const list = players
+                            .filter(p => (p.club === matchModal.home || p.club === matchModal.away) === own && !inLineup(p))
+                            .sort((x, y) => x.name.localeCompare(y.name));
+                          return list.length > 0 && <optgroup key={label} label={label}>{list.map(p => <option key={p.id} value={String(p.id)}>{p.name} ({p.club})</option>)}</optgroup>;
+                        })}
+                      </select>
+                    </div>
+                  );
+                })()}
                 <button onClick={handleSaveMatch} style={{ width: "100%", padding: "12px", background: BRAND.magenta, color: "#FFFFFF", border: "none", borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>PUBLISH FIXTURE / SCORE</button>
               </ModalShell>
             )}
@@ -3525,15 +3639,16 @@
           setSyncStatus("Publishing...");
           let b64 = "";
           if (newsFile) b64 = await compressImageFile(newsFile, 1200, 0.85, true);
-          const res = await postAction({ action: "saveNews", pin: adminPass, ...newsModal, existingImageUrl: newsModal.imageUrl || "", imageBase64: b64 });
+          const res = await adminPost({ action: "saveNews", pin: adminPass, ...newsModal, existingImageUrl: newsModal.imageUrl || "", imageBase64: b64 });
           if (res.ok) { setSyncStatus("Saved"); setNewsModal(null); setNewsFile(null); await onRefresh(true); }
           else { alert(res.error || "Failed to publish news"); setSyncStatus(""); }
         };
         const handleDeleteNews = async (id) => {
           if (!confirm("Delete this news article?")) return;
           setSyncStatus("Deleting...");
-          const res = await postAction({ action: "deleteNews", pin: adminPass, id });
+          const res = await adminPost({ action: "deleteNews", pin: adminPass, id });
           if (res.ok) { setSyncStatus("Deleted"); await onRefresh(true); }
+          else { alert(res.error || "Could not save. Please try again."); setSyncStatus(""); }
         };
         return (
           <div>
@@ -3591,7 +3706,7 @@
           try {
             let b64 = "";
             if (clubFile) b64 = await compressImageFile(clubFile, 360, 0.85);
-            const res = await postAction({ action: "saveClub", pin: adminPass, id: clubModal.id || null, name: clubModal.name, city: clubModal.city, status: clubModal.status || "active", flag: clubModal.flag || "", existingLogoUrl: clubModal.existingLogoUrl || "", imageBase64: b64 });
+            const res = await adminPost({ action: "saveClub", pin: adminPass, id: clubModal.id || null, name: clubModal.name, city: clubModal.city, status: clubModal.status || "active", flag: clubModal.flag || "", existingLogoUrl: clubModal.existingLogoUrl || "", imageBase64: b64 });
             if (res.ok) { setSyncStatus("Saved"); setClubModal(null); setClubFile(null); await onRefresh(true); }
             else { alert(res.error || "Failed to save club"); setSyncStatus(""); }
           } catch { alert("Error uploading club crest."); setSyncStatus(""); }
@@ -3602,7 +3717,7 @@
           setUploadingPlayerId(playerId); setSyncStatus("Uploading...");
           try {
             const b64 = await compressImageFile(file, 360, 0.85);
-            const res = await postAction({ action: "uploadPlayerPhoto", pin: adminPass, playerId, photoConsent: true, imageBase64: b64 });
+            const res = await adminPost({ action: "uploadPlayerPhoto", pin: adminPass, playerId, photoConsent: true, imageBase64: b64 });
             if (res.ok) { setSyncStatus("Saved"); await onRefresh(true); }
             else { alert(res.error || "Upload failed"); setSyncStatus(""); }
           } catch { alert("Error uploading player photo."); setSyncStatus(""); }
@@ -3690,7 +3805,7 @@
           try {
             let b64 = "";
             if (shopFile) b64 = await compressImageFile(shopFile, 720, 0.85, true);
-            const res = await postAction({
+            const res = await adminPost({
               action: "saveShopItem",
               pin: adminPass,
               ...shopModal,
@@ -3706,8 +3821,9 @@
         const handleDeleteShopItem = async (id) => {
           if (!confirm("Delete this shop item?")) return;
           setSyncStatus("Deleting...");
-          const res = await postAction({ action: "deleteShopItem", pin: adminPass, id });
+          const res = await adminPost({ action: "deleteShopItem", pin: adminPass, id });
           if (res.ok) { setSyncStatus("Deleted"); await onRefresh(true); }
+          else { alert(res.error || "Could not save. Please try again."); setSyncStatus(""); }
         };
         return (
           <div>
@@ -3791,7 +3907,7 @@
           setSyncStatus("Saving...");
           let b64 = "";
           if (squadFile) b64 = await compressImageFile(squadFile, 1200, 0.85, true);
-          const res = await postAction({
+          const res = await adminPost({
             action: "saveNationalSquad",
             pin: adminPass,
             ...squadModal,
@@ -3810,25 +3926,29 @@
         };
         const handleSaveStat = async () => {
           setSyncStatus("Saving...");
-          const res = await postAction({ action: "saveStat", pin: adminPass, ...statModal });
+          const res = await adminPost({ action: "saveStat", pin: adminPass, ...statModal });
           if (res.ok) { setSyncStatus("Saved"); setStatModal(null); await onRefresh(true); }
+          else { alert(res.error || "Could not save. Please try again."); setSyncStatus(""); }
         };
         const handleSaveHighlight = async () => {
           if (!newHighlight.title.trim()) return alert("Enter highlight title.");
           setSyncStatus("Saving...");
-          const res = await postAction({ action: "saveHighlight", pin: adminPass, ...newHighlight });
+          const res = await adminPost({ action: "saveHighlight", pin: adminPass, ...newHighlight });
           if (res.ok) { setSyncStatus("Saved"); setShowAddHighlight(false); setNewHighlight({ title: "", player: "", tournament: "", type: "tries", views: "1.0K", time: "Today", featured: true }); await onRefresh(true); }
+          else { alert(res.error || "Could not save. Please try again."); setSyncStatus(""); }
         };
         const handleDeleteHighlight = async (id) => {
           if (!confirm("Delete this highlight?")) return;
           setSyncStatus("Deleting...");
-          const res = await postAction({ action: "deleteHighlight", pin: adminPass, id });
+          const res = await adminPost({ action: "deleteHighlight", pin: adminPass, id });
           if (res.ok) { setSyncStatus("Deleted"); await onRefresh(true); }
+          else { alert(res.error || "Could not save. Please try again."); setSyncStatus(""); }
         };
         const handleSaveTier = async () => {
           setSyncStatus("Saving...");
-          const res = await postAction({ action: "saveMembershipTier", pin: adminPass, ...tierModal });
+          const res = await adminPost({ action: "saveMembershipTier", pin: adminPass, ...tierModal });
           if (res.ok) { setSyncStatus("Saved"); setTierModal(null); await onRefresh(true); }
+          else { alert(res.error || "Could not save. Please try again."); setSyncStatus(""); }
         };
         return (
           <div>
@@ -3958,17 +4078,24 @@
       if (sub === "requests") {
         const handleDecision = async (req, decision) => {
           setSyncStatus("Saving...");
-          const res = await postAction({ action: "resolveChangeRequest", pin: adminPass, requestId: req.id, decision });
-          if (res.ok) { setSyncStatus("Saved"); await reloadAdminData(); await onRefresh(true); }
+          const res = await adminPost({ action: "resolveChangeRequest", pin: adminPass, requestId: req.id, decision });
+          if (res.ok) {
+            setSyncStatus("Saved");
+            if (res.pin) setPinNotice({ name: res.name, pin: res.pin });
+            if (res.createdReferee) alert(`${res.createdReferee} was added to the referees list.`);
+            await reloadAdminData(); await onRefresh(true);
+          }
           else { alert(res.error || "Failed to update request"); setSyncStatus(""); }
         };
         const handleResolveMsg = async (id) => {
           setSyncStatus("Saving...");
-          const res = await postAction({ action: "resolveMessage", pin: adminPass, id, status: "resolved" });
+          const res = await adminPost({ action: "resolveMessage", pin: adminPass, id, status: "resolved" });
           if (res.ok) { setSyncStatus("Saved"); await reloadAdminData(); }
+          else { alert(res.error || "Could not save. Please try again."); setSyncStatus(""); }
         };
         return (
           <div>
+            {PinNotice()}
             <BackBtn />
             <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#FFFFFF", marginBottom: 12 }}>CHANGE &amp; ENROLLMENT REQUESTS ({requests.length})</div>
             {requests.length === 0 && <Card style={{ marginBottom: 20 }}><div style={{ fontSize: 13, color: BRAND.muted, textAlign: "center", padding: 18 }}>No requests recorded yet.</div></Card>}
@@ -4021,8 +4148,9 @@
         const handleAddRef = async () => {
           if (!newRef.name.trim()) return;
           setSyncStatus("Saving...");
-          const res = await postAction({ action: "addReferee", pin: adminPass, ...newRef });
+          const res = await adminPost({ action: "addReferee", pin: adminPass, ...newRef });
           if (res.ok) { setSyncStatus("Saved"); setShowAddRef(false); setNewRef({ name: "", level: "Regional", phone: "", email: "" }); await onRefresh(true); }
+          else { alert(res.error || "Could not save. Please try again."); setSyncStatus(""); }
         };
         return (
           <div>
@@ -4141,9 +4269,9 @@
 
     const DEFAULT_PORTAL_DATA = {
       players: [
-        { id: "p1", rank: 1, name: "Karim Haddad", memberId: "LTA-2026-001", photo: "KH", photoUrl: "", gender: "M", division: "Men Open", position: "Middle", club: "Beirut Tigers TC", city: "Beirut", age: 25, height: "179cm", weight: "76kg", joined: "2022", status: "active", tries: 34, touches: 142, points: 3250 },
-        { id: "p2", rank: 2, name: "Nour El-Khoury", memberId: "LTA-2026-002", photo: "NE", photoUrl: "", gender: "F", division: "Women Open", position: "Link", club: "Jounieh Wolves TC", city: "Jounieh", age: 23, height: "168cm", weight: "60kg", joined: "2023", status: "active", tries: 29, touches: 128, points: 3120 },
-        { id: "p3", rank: 3, name: "Tariq Mansour", memberId: "LTA-2026-003", photo: "TM", photoUrl: "", gender: "M", division: "Mixed Open", position: "Wing", club: "Tripoli Eagles TC", city: "Tripoli", age: 21, height: "182cm", weight: "78kg", joined: "2023", status: "active", tries: 27, touches: 115, points: 2980 }
+        { id: "p1", rank: 1, name: "Karim Haddad", memberId: "LTA-2026-001", photo: "KH", photoUrl: "", gender: "M", division: "Men Open", position: "Middle", club: "Beirut Tigers TC", city: "Beirut", age: 25, height: "179cm", weight: "76kg", joined: "2022", status: "active", tries: 34, matchesPlayed: 12 },
+        { id: "p2", rank: 2, name: "Nour El-Khoury", memberId: "LTA-2026-002", photo: "NE", photoUrl: "", gender: "F", division: "Women Open", position: "Link", club: "Jounieh Wolves TC", city: "Jounieh", age: 23, height: "168cm", weight: "60kg", joined: "2023", status: "active", tries: 29, matchesPlayed: 12 },
+        { id: "p3", rank: 3, name: "Tariq Mansour", memberId: "LTA-2026-003", photo: "TM", photoUrl: "", gender: "M", division: "Mixed Open", position: "Wing", club: "Tripoli Eagles TC", city: "Tripoli", age: 21, height: "182cm", weight: "78kg", joined: "2023", status: "active", tries: 27, matchesPlayed: 12 }
       ],
       clubs: FALLBACK_CLUBS.map((name, idx) => ({
         id: `c-${idx + 1}`,
@@ -4250,6 +4378,31 @@
           fetchAllData(false);
         }
       }, [fetchAllData]);
+
+      // Check for new scores every 30 seconds while the page is open and visible (paused in Admin)
+      const matchesRef = React.useRef("");
+      useEffect(() => { matchesRef.current = JSON.stringify(data.matches); }, [data.matches]);
+      useEffect(() => {
+        if (screen === "admin") return;
+        let busy = false;
+        const check = async () => {
+          if (busy || document.hidden) return;
+          busy = true;
+          try {
+            const res = await fetch(`${APPS_SCRIPT_URL}?action=getLive`);
+            const json = await res.json();
+            if (json && json.ok && Array.isArray(json.matches) && JSON.stringify(json.matches) !== matchesRef.current) {
+              setData(prev => ({ ...prev, matches: json.matches }));
+              fetchAllData(true); // rankings may have changed too
+            }
+          } catch (e) {
+            // Offline: keep showing the last scores and try again next time
+          } finally { busy = false; }
+        };
+        const timer = setInterval(check, 30000);
+        document.addEventListener("visibilitychange", check);
+        return () => { clearInterval(timer); document.removeEventListener("visibilitychange", check); };
+      }, [screen, fetchAllData]);
 
       const clubNames = useMemo(() => {
         const list = (data.clubs || [])
