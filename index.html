@@ -55,13 +55,18 @@
     .bottom-nav button[aria-current] { color: var(--pink); }
 
     /* Home */
-    .hero { position: relative; display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.2fr); min-height: clamp(460px, 74vh, 640px); overflow: hidden; }
+    .hero { --title: clamp(33px, 3.4vw, 50px); position: relative; display: grid; grid-template-columns: calc(var(--page) + 7.0 * var(--title)) minmax(0, 1fr); min-height: clamp(440px, 64vh, 540px); overflow: hidden; }
     .hero-text { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 20px; padding: 48px 0 48px var(--page); }
-    .hero-text h1 { font-size: clamp(34px, 3.9vw, 56px); }
+    .hero-text h1 { font-size: var(--title); }
     .hero-text p { font-size: 17px; color: var(--muted); max-width: 38ch; }
     .hero-photo { position: relative; min-height: 300px; cursor: pointer; }
     .hero-photo img, .hero-photo .petal { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .hero-photo img { object-fit: cover; object-position: 50% 62%; clip-path: url(#petal-photo); }
+    .hero-photo img { object-fit: cover; object-position: 50% 50%; clip-path: url(#petal-photo); }
+    @media (min-width: 1024px) {
+      .hero-photo img { left: 13%; width: 87%; }
+      .hero-text h1 { font-stretch: 108%; }
+      .hero-text h1.lta { white-space: nowrap; font-size: calc(var(--title) * 0.94); }
+    }
     .hero-photo .petal { background: var(--pink); clip-path: url(#petal-edge); }
     .cta { background: var(--pink); color: #FFFFFF; border: 0; border-radius: 6px; padding: 14px 22px; font-size: 16px; font-weight: 700; cursor: pointer; }
     .cta:hover { background: #8F0059; }
@@ -1701,7 +1706,7 @@
           {activeArticle && <ArticleModal article={activeArticle} onClose={() => setActiveArticle(null)} />}
           <section className="hero">
             <div className="hero-text">
-              <h1 className="display">{lead ? <button className="plain" onClick={() => setActiveArticle(lead)}>{lead.title}</button> : "Lebanon Touch Association"}</h1>
+              <h1 className={lead ? "display" : "display lta"}>{lead ? <button className="plain" onClick={() => setActiveArticle(lead)}>{lead.title}</button> : <>Lebanon Touch <br />Association</>}</h1>
               {lead && <p>{lead.summary}</p>}
               {lead && <p style={{ fontSize: 15 }}>{lead.category || "News"}, {formatDay(lead.date)}</p>}
               <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "12px 24px" }}>
@@ -4346,7 +4351,7 @@
           {/* Petal shapes traced from the flower in the logo, used on the home photo */}
           <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>
             <defs>
-              <clipPath id="petal-photo" clipPathUnits="objectBoundingBox"><path d="M0.30 0 C0.16 0.22 0.10 0.56 0.165 1 L1 1 L1 0 Z" /></clipPath>
+              <clipPath id="petal-photo" clipPathUnits="objectBoundingBox"><path d="M0.1954 0 C0.0345 0.22 -0.0345 0.56 0.0402 1 L1 1 L1 0 Z" /></clipPath>
               <clipPath id="petal-edge" clipPathUnits="objectBoundingBox"><path d="M0.262 0 C0.07 0.24 0 0.62 0.075 1 L0.137 1 C0.072 0.57 0.125 0.22 0.272 0 Z" /></clipPath>
               <clipPath id="petal-photo-phone" clipPathUnits="objectBoundingBox"><path d="M0 0 L1 0 L1 0.72 C0.72 0.90 0.36 0.955 0 0.87 Z" /></clipPath>
               <clipPath id="petal-edge-phone" clipPathUnits="objectBoundingBox"><path d="M0 0.90 C0.36 0.985 0.72 0.93 1 0.75 L1 0.765 C0.72 0.985 0.34 1.03 0 0.955 Z" /></clipPath>
