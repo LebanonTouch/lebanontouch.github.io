@@ -132,6 +132,12 @@
       .newsgrid .half { grid-column: span 3; }
       .newsgrid .third h2 { font-size: 21px; }
     }
+    @media (min-width: 1024px) {
+      .foot-links { flex-direction: column-reverse; align-items: flex-end; justify-content: space-between; gap: 0; height: 47.2px; }
+      .foot-links a { width: 44px !important; height: 34px !important; }
+      .foot-links .textlink { padding: 0; min-height: 0; border: 0; text-decoration: none; font-size: 13px; line-height: 9px; height: 9px; }
+      .foot-links .textlink:hover { text-decoration: underline; text-underline-offset: 3px; }
+    }
     @media (max-width: 1023px) {
       .top { position: static; }
       .top-in { height: 92px; padding: 0 14px; justify-content: center; }
@@ -4403,7 +4409,7 @@
               <BrandLockup size={isDesktop ? 25 : Math.min(25, window.innerWidth * 0.07)} onClick={() => navigateTo("home")} />
               <div className="foot-links">
                 <button className="textlink" style={{ color: BRAND.text }} onClick={() => navigateTo("privacy")}>Privacy Policy</button>
-                <SocialIconsBar size={isDesktop ? 18 : 21} box={isDesktop ? 32 : 45} />
+                <SocialIconsBar size={isDesktop ? 24 : 21} box={isDesktop ? 32 : 45} />
               </div>
             </div>
           </footer>
