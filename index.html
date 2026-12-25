@@ -2890,6 +2890,7 @@
 
     const AboutAndContact = ({ setSyncStatus, onOpenPrivacy }) => {
       const [form, setForm] = useState({ name: "", email: "", subject: "Club / Player Inquiry", message: "" });
+      const [leaveEmpty, setLeaveEmpty] = useState(""); // hidden from people; only bots fill it in
       const [sending, setSending] = useState(false);
       const [sent, setSent] = useState(false);
       const isDesktop = useIsDesktop();
@@ -2901,7 +2902,7 @@
         }
         setSending(true); setSyncStatus("Sending...");
         try {
-          const res = await postAction({ action: "sendContactMessage", ...form });
+          const res = await postAction({ action: "sendContactMessage", ...form, leaveEmpty });
           if (res.ok) {
             setSyncStatus("Sent");
             setSent(true);
@@ -2970,6 +2971,9 @@
                 </div>
               ) : (
                 <div style={isDesktop ? { flex: 1, display: "flex", flexDirection: "column" } : undefined}>
+                  <div aria-hidden="true" style={{ position: "absolute", left: -9999, width: 1, height: 1, overflow: "hidden" }}>
+                    <input type="text" name="leave_empty" tabIndex={-1} autoComplete="off" data-lpignore="true" data-1p-ignore="true" value={leaveEmpty} onChange={e => setLeaveEmpty(e.target.value)} />
+                  </div>
                   <input type="text" placeholder="Your Full Name" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
                     style={{ width: "100%", background: BRAND.bg, border: `1px solid ${BRAND.borderLight}`, borderRadius: 6, padding: "11px 13px", fontSize: 15, color: BRAND.text, outline: "none", marginBottom: 10 }} />
                   <input type="email" placeholder="Your Email Address" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
