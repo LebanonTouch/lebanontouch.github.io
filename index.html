@@ -2893,6 +2893,8 @@
       const [sending, setSending] = useState(false);
       const [sent, setSent] = useState(false);
       const isDesktop = useIsDesktop();
+      // Same size and colors as the social buttons at the bottom of every page
+      const socialBox = { width: isDesktop ? 44 : 45, height: isDesktop ? 34 : 45, borderRadius: 6, background: BRAND.surfaceAlt, border: `1px solid ${BRAND.borderLight}`, color: BRAND.text, display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
       const handleSend = async () => {
         if (!form.name.trim() || !form.email.trim() || !form.message.trim()) {
           return alert("Please complete your name, email, and message.");
@@ -2935,19 +2937,19 @@
                 <div style={{ fontSize: 15.5, fontWeight: 700, color: BRAND.text, marginBottom: 10 }}>Official Channels &amp; Direct Contact</div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: isDesktop ? 14 : 0 }}>
                   <a href={SOCIAL_LINKS.email} style={{ display: "flex", alignItems: "center", gap: 10, color: BRAND.text, textDecoration: "none", fontSize: 15 }}>
-                    <span style={{ width: 32, height: 32, borderRadius: 6, background: `${BRAND.magenta}20`, color: BRAND.magentaLight, display: "inline-flex", alignItems: "center", justifyContent: "center" }}><Icon name="mail" size={16} /></span>
+                    <span style={socialBox}><Icon name="mail" size={isDesktop ? 24 : 21} /></span>
                     <span>{SOCIAL_LINKS.emailRaw}</span>
                   </a>
                   <a href={SOCIAL_LINKS.instagram} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 10, color: BRAND.text, textDecoration: "none", fontSize: 15 }}>
-                    <span style={{ width: 32, height: 32, borderRadius: 6, background: `${BRAND.magenta}20`, color: BRAND.magentaLight, display: "inline-flex", alignItems: "center", justifyContent: "center" }}><Icon name="instagram" size={16} /></span>
+                    <span style={socialBox}><Icon name="instagram" size={isDesktop ? 24 : 21} /></span>
                     <span>Instagram — @lebanon.touch</span>
                   </a>
                   <a href={SOCIAL_LINKS.facebook} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 10, color: BRAND.text, textDecoration: "none", fontSize: 15 }}>
-                    <span style={{ width: 32, height: 32, borderRadius: 6, background: `${BRAND.info}20`, color: BRAND.info, display: "inline-flex", alignItems: "center", justifyContent: "center" }}><Icon name="facebook" size={16} /></span>
+                    <span style={socialBox}><Icon name="facebook" size={isDesktop ? 24 : 21} /></span>
                     <span>Facebook — Lebanon Touch</span>
                   </a>
                   <a href={SOCIAL_LINKS.youtube} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 10, color: BRAND.text, textDecoration: "none", fontSize: 15 }}>
-                    <span style={{ width: 32, height: 32, borderRadius: 6, background: `${BRAND.danger}20`, color: BRAND.danger, display: "inline-flex", alignItems: "center", justifyContent: "center" }}><Icon name="youtube" size={16} /></span>
+                    <span style={socialBox}><Icon name="youtube" size={isDesktop ? 24 : 21} /></span>
                     <span>YouTube — @LebanonTouch</span>
                   </a>
                 </div>
